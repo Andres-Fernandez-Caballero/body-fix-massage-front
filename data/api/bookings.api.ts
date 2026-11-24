@@ -23,6 +23,18 @@ export interface CancelBookingResponse {
     data: Booking;
 }
 
+export interface RescheduleBookingRequest {
+    /** YYYY-MM-DD */
+    date: string;
+    /** HH:mm (24hs). El backend calcula el end_time. */
+    startTime: string;
+}
+
+export interface RescheduleBookingResponse {
+    message: string;
+    data: Booking;
+}
+
 export const bookingsApi = {
     getBookings: () => axiosInstance.get<BookingsResponse>('/api/v1/bookings/client'),
     makeBooking: (data: CreateBookingRequest) => axiosInstance.post('/api/v1/bookings', {
@@ -36,4 +48,9 @@ export const bookingsApi = {
     }),
     cancelBooking: (bookingId: number) =>
         axiosInstance.post<CancelBookingResponse>(`/api/v1/bookings/${bookingId}/cancel`),
+    rescheduleBooking: (bookingId: number, data: RescheduleBookingRequest) =>
+        axiosInstance.post<RescheduleBookingResponse>(`/api/v1/bookings/${bookingId}/reschedule`, {
+            date: data.date,
+            start_time: data.startTime,
+        }),
 }

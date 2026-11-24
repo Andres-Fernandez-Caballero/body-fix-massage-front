@@ -22,6 +22,21 @@ import { getBookingPaymentStatus, cancelPendingBooking } from "@/data/api/locals
 import { LayoutWithNotifications } from "@/components/LayoutWithNotifications"
 import { Ionicons } from "@expo/vector-icons"
 import { Booking } from "@/contracts/models/booking.interface"
+import RescheduleBookingModal, { canRescheduleBooking, toLocalDateTime } from "@/components/RescheduleBookingModal"
+
+/**
+ * Estimación local del reembolso (el backend hace el cálculo real).
+ * Solo aplica si el turno tiene un pago aprobado (estado `confirmed` con monto).
+ */
+function getRefundEstimate(booking: Booking): { percent: 100 | 50; amount: number } | null {
+  const price = Number(booking.price ?? 0)
+  if (booking.state.name !== "confirmed" || price <= 0) return null
+  const hoursLeft = (toLocalDateTime(booking.date, booking.startTime).getTime() - Date.now()) / 3_600_000
+  const percent = hoursLeft >= 24 ? 100 : 50
+  return { percent, amount: Math.round((price * percent) / 100) }
+}
+
+const formatMoney = (n: number) => `$${n.toLocaleString("es-AR")}`
 
 type BookingStatus = "pending_payment" | "pending" | "confirmed" | "completed" | "cancelled" | "expired"
 
@@ -41,11 +56,13 @@ function BookingDetailModal({
   onClose,
   onPaymentSuccess,
   onCancelled,
+  onRescheduled,
 }: {
   booking: Booking
   onClose: () => void
   onPaymentSuccess: () => void
   onCancelled: () => void
+  onRescheduled: () => void
 }) {
   const status = STATUS_CONFIG[booking.state.name as BookingStatus]
   const { createPayment } = usePayments()
@@ -55,11 +72,28 @@ function BookingDetailModal({
   const [payError, setPayError]   = useState<string | null>(null)
   const [isCancelling, setIsCancelling] = useState(false)
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+  const [showReschedule, setShowReschedule] = useState(false)
   const pollingTimer              = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // El backend permite cancelar salvo `cancelled`/`completed`; `expired` tampoco tiene sentido.
   const canCancel = booking.state.name === 'pending' || booking.state.name === 'confirmed' || booking.state.name === 'pending_payment'
+  // Solo turnos confirmados (pagos) con reprogramaciones restantes.
+  const canReschedule = canRescheduleBooking(booking)
+  const showRescheduleInfo = booking.state.name === 'confirmed' && booking.remainingReschedules != null
+  const refundEstimate = showCancelConfirm ? getRefundEstimate(booking) : null
+
+  const wasRescheduled =
+    !!booking.originalDate &&
+    (booking.originalDate !== booking.date ||
+      (booking.originalStartTime?.slice(0, 5) ?? '') !== (booking.startTime?.slice(0, 5) ?? ''))
 
   const handleCancel = () => setShowCancelConfirm(true)
+
+  const handleRescheduled = (message: string) => {
+    setShowReschedule(false)
+    toast({ title: "Turno reprogramado", description: message, variant: "success" })
+    onRescheduled()
+  }
 
   const openSupportEmail = async () => {
     const url = "mailto:soporte@bodyfix.com?subject=Consulta%20de%20soporte%20-%20BodyFix"
@@ -256,6 +290,24 @@ function BookingDetailModal({
             {booking.notes ? (
               <DetailRow icon="document-text-outline" label="Notas"  value={booking.notes} />
             ) : null}
+            {wasRescheduled ? (
+              <DetailRow
+                icon="time-outline"
+                label="Turno original"
+                value={`${booking.originalDate} ${booking.originalStartTime?.slice(0, 5) ?? ''}`.trim()}
+              />
+            ) : null}
+            {showRescheduleInfo ? (
+              <DetailRow
+                icon="repeat-outline"
+                label="Reprogramaciones"
+                value={
+                  booking.remainingReschedules === 0
+                    ? "No te quedan reprogramaciones"
+                    : `Te ${booking.remainingReschedules === 1 ? "queda 1 reprogramación" : `quedan ${booking.remainingReschedules} reprogramaciones`}`
+                }
+              />
+            ) : null}
 
             {/* ── Pago pendiente ── */}
             {booking.state.name === 'pending_payment' && (
@@ -299,6 +351,19 @@ function BookingDetailModal({
                   )}
                 </TouchableOpacity>
               </View>
+            )}
+
+            {/* ── Reprogramar turno ── */}
+            {showRescheduleInfo && (
+              <TouchableOpacity
+                style={[modalStyles.rescheduleButton, !canReschedule && { opacity: 0.45 }]}
+                onPress={() => setShowReschedule(true)}
+                disabled={!canReschedule || isCancelling}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="calendar-outline" size={18} color={Colors.light.primary} />
+                <Text style={modalStyles.rescheduleButtonText}>Reprogramar turno</Text>
+              </TouchableOpacity>
             )}
 
             {/* ── Cancelar turno ── */}
@@ -355,6 +420,20 @@ function BookingDetailModal({
           <Text style={modalStyles.confirmTitle}>Cancelar turno</Text>
           <Text style={modalStyles.confirmMessage}>¿Estás seguro que querés cancelar este turno?</Text>
 
+          {refundEstimate && (
+            <View style={modalStyles.refundBox}>
+              <Text style={modalStyles.refundTitle}>
+                Reembolso del {refundEstimate.percent}% ({formatMoney(refundEstimate.amount)})
+              </Text>
+              <Text style={modalStyles.refundText}>
+                {refundEstimate.percent === 100
+                  ? "Cancelás con 24hs o más de anticipación, así que te corresponde el total abonado."
+                  : "Faltan menos de 24hs para el turno, así que te corresponde la mitad de lo abonado."}
+                {" "}El reembolso no es automático: se te transferirá de forma manual.
+              </Text>
+            </View>
+          )}
+
           <View style={modalStyles.confirmActions}>
             <TouchableOpacity
               style={modalStyles.confirmSecondaryBtn}
@@ -374,6 +453,15 @@ function BookingDetailModal({
         </View>
       </View>
     </Modal>
+
+    {showRescheduleInfo && (
+      <RescheduleBookingModal
+        booking={booking}
+        visible={showReschedule}
+        onClose={() => setShowReschedule(false)}
+        onRescheduled={handleRescheduled}
+      />
+    )}
     </>
   )
 }
@@ -502,6 +590,9 @@ export default function BookingsScreen() {
             fetchBookings()
           }}
           onCancelled={() => {
+            setSelectedBooking(null)
+          }}
+          onRescheduled={() => {
             setSelectedBooking(null)
           }}
         />
@@ -742,6 +833,42 @@ const modalStyles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     color: Colors.light.error,
+    lineHeight: 18,
+  },
+  rescheduleButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.primaryLight,
+    paddingVertical: 13,
+    borderRadius: 14,
+    marginTop: 4,
+  },
+  rescheduleButtonText: {
+    color: Colors.light.primary,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  refundBox: {
+    width: "100%",
+    backgroundColor: "#FEF3C7",
+    borderRadius: 12,
+    padding: 12,
+    marginTop: -12,
+    marginBottom: 20,
+    gap: 4,
+  },
+  refundTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#92400E",
+  },
+  refundText: {
+    fontSize: 13,
+    color: "#92400E",
     lineHeight: 18,
   },
   cancelButton: {

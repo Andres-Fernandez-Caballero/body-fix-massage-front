@@ -23,6 +23,13 @@ export interface Booking {
     endTime: string;
     price: number | null;
     notes: string | null;
+    /** Reprogramaciones que le quedan a este turno (0 = no se puede reprogramar). */
+    remainingReschedules?: number;
+    /** Fecha/hora con la que se creó el turno; no cambia al reprogramar. */
+    originalDate?: string | null;
+    originalStartTime?: string | null;
+    /** ISO 8601 (UTC). Límite máximo al reprogramar (original + 24hs), calculado por el backend. */
+    maxRescheduleAt?: string | null;
     state: BookingState;
     hasReview: boolean;
     reviewLocalScore: number | null;

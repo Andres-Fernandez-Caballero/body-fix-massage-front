@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { bookingsApi, CreateBookingRequest } from '@/data/api/bookings.api';
+import { bookingsApi, CreateBookingRequest, RescheduleBookingRequest } from '@/data/api/bookings.api';
 import { useBookingsStore } from '@/data/store/bookings.storage';
 
 export function useBookings() {
@@ -59,6 +59,12 @@ export function useBookings() {
         return response.data;
     }, [fetchBookings]);
 
+    const rescheduleBooking = useCallback(async (bookingId: number, data: RescheduleBookingRequest) => {
+        const response = await bookingsApi.rescheduleBooking(bookingId, data);
+        await fetchBookings();
+        return response.data;
+    }, [fetchBookings]);
+
     return {
         bookings,
         loading,
@@ -67,5 +73,6 @@ export function useBookings() {
         fetchBookings,
         createBooking,
         cancelBooking,
+        rescheduleBooking,
     };
 }
