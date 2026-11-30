@@ -64,7 +64,7 @@ export const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.light.border,
         marginBottom: 24,
-        shadowColor: "#8C5240",
+        shadowColor: Colors.light.shadow,
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.08,
         shadowRadius: 10,

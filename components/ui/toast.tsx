@@ -9,7 +9,10 @@ const ToastProvider = ({ children }: { children: React.ReactNode }) => {
   return <View style={StyleSheet.absoluteFill} pointerEvents="box-none">{children}</View>;
 };
 
-const ToastViewport = React.forwardRef<View, React.ComponentPropsWithoutRef<typeof View>>(
+// En RN 0.88 `View` es un componente función: el tipo de la ref es su instancia nativa.
+type ViewRef = React.ComponentRef<typeof View>;
+
+const ToastViewport = React.forwardRef<ViewRef, React.ComponentPropsWithoutRef<typeof View>>(
   ({ style, ...props }, ref) => (
     <View
       ref={ref}
@@ -42,7 +45,7 @@ const ToastContext = React.createContext<{
 });
 
 const Toast = React.forwardRef<
-  View,
+  ViewRef,
   React.ComponentPropsWithoutRef<typeof View> & VariantProps<typeof toastVariants> & { open?: boolean; onOpenChange?: (open: boolean) => void }
 >(({ style, variant = 'default', open, onOpenChange, children, ...props }, ref) => {
   return (
@@ -66,7 +69,7 @@ const Toast = React.forwardRef<
 Toast.displayName = 'Toast';
 
 const ToastAction = React.forwardRef<
-  View,
+  React.ComponentRef<typeof TouchableOpacity>,
   React.ComponentPropsWithoutRef<typeof TouchableOpacity>
 >(({ style, ...props }, ref) => (
   <TouchableOpacity
@@ -78,7 +81,7 @@ const ToastAction = React.forwardRef<
 ToastAction.displayName = 'ToastAction';
 
 const ToastClose = React.forwardRef<
-  View,
+  React.ComponentRef<typeof TouchableOpacity>,
   React.ComponentPropsWithoutRef<typeof TouchableOpacity>
 >(({ style, ...props }, ref) => {
   const { onOpenChange } = React.useContext(ToastContext);
@@ -96,7 +99,7 @@ const ToastClose = React.forwardRef<
 ToastClose.displayName = 'ToastClose';
 
 const ToastTitle = React.forwardRef<
-  Text,
+  React.ComponentRef<typeof Text>,
   React.ComponentPropsWithoutRef<typeof Text>
 >(({ style, ...props }, ref) => (
   <Text
@@ -108,7 +111,7 @@ const ToastTitle = React.forwardRef<
 ToastTitle.displayName = 'ToastTitle';
 
 const ToastDescription = React.forwardRef<
-  Text,
+  React.ComponentRef<typeof Text>,
   React.ComponentPropsWithoutRef<typeof Text>
 >(({ style, ...props }, ref) => (
   <Text

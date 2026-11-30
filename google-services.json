@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "457025799907",
+    "project_id": "body-fix-4ecfe",
+    "storage_bucket": "body-fix-4ecfe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:457025799907:android:0cb6535fe738d42f30e7d6",
+        "android_client_info": {
+          "package_name": "com.bodyfix.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDybT8Uk1CumSAf7tbFWRV9sMWAarw4Rc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -225,7 +225,7 @@ export default function RescheduleBookingModal({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 20 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.45)" },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.45)" },
   card: {
     width: "100%",
     maxWidth: 480,

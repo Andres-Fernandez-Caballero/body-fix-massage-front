@@ -5,8 +5,6 @@ import { useAuthStore } from "@/data/store/auth.storage";
 import { useCallback, useEffect, useState } from "react";
 import { secureSafe, secureGet, secureDelete } from "@/lib/store";
 import { parseApiError } from "@/data/api/api-errors";
-import { Platform } from "react-native";
-import { NotificationApi } from "@/data/api/notifications.api";
 
 
 
@@ -76,14 +74,8 @@ export function useAuth() {
         setToken(token);
         setUser(user);
         setAuthState("authenticated");
-        
-        if (Platform.OS === "web") {
-          try {
-            await NotificationApi.registerWebPush();
-          } catch (error) {
-            console.error("Failed to register web push notifications:", error);
-          }
-        }
+        // El registro de notificaciones push (web y nativo) lo hace app/_layout.tsx
+        // cuando el estado pasa a "authenticated".
         return "authenticated";
 
       } catch (error: any) {

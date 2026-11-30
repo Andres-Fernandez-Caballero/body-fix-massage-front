@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
 
     // ── Overlay de resultado ────────────────────────────────────────────────
     resultOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(0,0,0,0.55)',
         justifyContent: 'center',
         alignItems: 'center',

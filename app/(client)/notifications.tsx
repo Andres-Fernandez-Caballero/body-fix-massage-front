@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   },
   itemUnread: {
     borderColor: Colors.light.primaryLight,
-    backgroundColor: "#FFF8F5",
+    backgroundColor: Colors.light.card,
   },
   iconBox: {
     width: 40,

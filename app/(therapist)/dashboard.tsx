@@ -134,7 +134,7 @@ export default function TherapistDashboardScreen() {
             <Text style={styles.quickActionText}>Settings</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.quickActionCard} activeOpacity={0.8}>
-            <View style={[styles.quickActionIcon, { backgroundColor: "#E8F0ED" }]}>
+            <View style={[styles.quickActionIcon, { backgroundColor: Colors.light.secondaryLight }]}>
               <Ionicons name="help-circle-outline" size={24} color={Colors.light.secondary} />
             </View>
             <Text style={styles.quickActionText}>Support</Text>
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: Colors.light.border,
-    shadowColor: "#8C5240",
+    shadowColor: Colors.light.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: Colors.light.border,
-    shadowColor: "#8C5240",
+    shadowColor: Colors.light.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.07,
     shadowRadius: 8,

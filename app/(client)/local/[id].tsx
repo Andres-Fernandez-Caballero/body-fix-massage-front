@@ -76,7 +76,7 @@ export default function LocalDetailScreen() {
                     {local.imageUrl ? (
                         <Image
                             source={{ uri: local.imageUrl }}
-                            style={StyleSheet.absoluteFillObject}
+                            style={StyleSheet.absoluteFill}
                             resizeMode="cover"
                         />
                     ) : (

@@ -285,7 +285,7 @@ function LocalCard({
                 <View style={styles.cardImagePlaceholder}>
                     <Image
                         source={{ uri: local.imageUrl }}
-                        style={StyleSheet.absoluteFillObject}
+                        style={StyleSheet.absoluteFill}
                         resizeMode="cover"
                     />
                     {/* Badges sobre la imagen real */}
@@ -304,7 +304,7 @@ function LocalCard({
                 </View>
             ) : (
                 <LinearGradient
-                    colors={["#F2E0D4", "#E0B8A0", "#C17A5C"]}
+                    colors={[Colors.light.primaryLight, Colors.light.accent, Colors.light.primary]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.cardImagePlaceholder}
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.light.background,
         borderRadius: 20,
         marginBottom: 18,
-        shadowColor: "#8C5240",
+        shadowColor: Colors.light.shadow,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
         shadowRadius: 12,

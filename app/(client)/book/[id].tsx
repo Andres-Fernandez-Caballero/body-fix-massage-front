@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, TouchableOpacity, Image, Alert, Dimensions, StatusBar } from "react-native"
+import { View, Text, ScrollView, TouchableOpacity, Image, Alert, Dimensions, StatusBar, Platform } from "react-native"
 import { styles } from './_details-style'
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Colors } from "@/constants/Colors"
@@ -74,6 +74,7 @@ export default function BookServiceScreen() {
             await createPayment({
                 bookingId: booking?.id.toString() || '',
                 paymentMethod: 'fake',
+                platform: Platform.OS === 'web' ? 'web' : 'native',
             });
             router.push("/(client)/bookings");
 

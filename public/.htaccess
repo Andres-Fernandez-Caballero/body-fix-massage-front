@@ -1,0 +1,14 @@
+# Hostinger / Apache: la app web es de una sola página (SPA).
+# Cualquier ruta que no sea un archivo real (/bookings, /local/3, ...) devuelve index.html.
+RewriteEngine On
+RewriteBase /
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+# index.html y el service worker no se cachean, así cada deploy llega a los usuarios.
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|sw\.js)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>

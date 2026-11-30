@@ -24,8 +24,8 @@ export function useBookings() {
       const isoDate = data.date.toISOString().split('T')[0];
 
       const payload: CreateBookingRequest = {
-        announcementId: data.announcementId,
-        therapistId: data.therapistId,
+        announcementId: String(data.announcementId),
+        therapistId: String(data.therapistId),
         date: isoDate,
         startTime: data.startTime,
         endTime: data.endTime,

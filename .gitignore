@@ -9,7 +9,7 @@
 
 # production
 /build
-
+/dist
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -29,3 +29,6 @@ next-env.d.ts
 android/
 ios/
 .expo
+# build web (npx expo export)
+dist/
+bodyfix-web.zip

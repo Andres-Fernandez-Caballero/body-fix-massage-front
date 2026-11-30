@@ -87,7 +87,7 @@ export default function ClientLoginScreen() {
       >
         {/* ── Hero con gradiente ── */}
         <LinearGradient
-          colors={["#2E4039", "#4A6B5A", "#C17A5C"]}
+          colors={[Colors.light.gradientStart, Colors.light.gradientEnd]}
           start={{ x: 0.1, y: 0 }}
           end={{ x: 0.9, y: 1 }}
           style={styles.hero}

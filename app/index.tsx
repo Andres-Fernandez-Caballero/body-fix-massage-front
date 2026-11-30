@@ -90,7 +90,7 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={["#C17A5C", "#8C5240", "#5A3228"]}
+        colors={[Colors.light.gradientStart, Colors.light.gradientEnd]}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={styles.gradient}
@@ -103,7 +103,7 @@ export default function WelcomeScreen() {
           {/* ── Logo ── */}
           <View style={styles.logoContainer}>
             <View style={styles.logoBadge}>
-              <Ionicons name="leaf" size={22} color="#C17A5C" />
+              <Ionicons name="leaf" size={22} color={Colors.light.primary} />
             </View>
             <Text style={styles.logo}>BodyFix</Text>
             <Text style={styles.tagline}>
@@ -133,7 +133,7 @@ export default function WelcomeScreen() {
               onPress={() => router.push("/(auth)/client-login")}
             >
               <Text style={styles.primaryButtonText}>Iniciar sesión</Text>
-              <Ionicons name="arrow-forward" size={18} color="#C17A5C" />
+              <Ionicons name="arrow-forward" size={18} color={Colors.light.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   primaryButtonText: {
-    color: "#C17A5C",
+    color: Colors.light.primary,
     fontSize: 17,
     fontWeight: "700",
     letterSpacing: 0.2,
