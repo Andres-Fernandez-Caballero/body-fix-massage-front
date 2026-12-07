@@ -25,8 +25,14 @@ const androidConfig = Constants.expoConfig?.android?.config as
     | { googleMaps?: { apiKey?: string } }
     | undefined
 
+// EXPO_PUBLIC_GOOGLE_MAPS_KEY (en .env) tiene prioridad: el mapa usa la Maps
+// JavaScript API dentro de un WebView, que necesita una key habilitada para esa
+// API (las keys restringidas a apps iOS/Android no sirven acá).
 const GOOGLE_MAPS_KEY: string =
-    iosConfig?.googleMapsApiKey ?? androidConfig?.googleMaps?.apiKey ?? ""
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ||
+    iosConfig?.googleMapsApiKey ||
+    androidConfig?.googleMaps?.apiKey ||
+    ""
 
 // ─── Map HTML builder ────────────────────────────────────────────────────────
 function buildMapHTML(locals: Local[]): string {
