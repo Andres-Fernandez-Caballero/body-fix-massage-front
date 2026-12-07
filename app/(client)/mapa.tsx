@@ -13,6 +13,7 @@ import type { WebViewMessageEvent } from "react-native-webview/lib/WebViewTypes"
 import * as Location from "expo-location"
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { useRouter } from "expo-router"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
 import Constants from "expo-constants"
 import { Colors } from "@/constants/Colors"
@@ -100,9 +101,9 @@ function buildMapHTML(locals: Local[]): string {
       return {
         path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z' +
               'm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
-        fillColor:   active ? Colors.light.primaryDark : Colors.light.primary,
+        fillColor:   active ? '${Colors.light.primaryDark}' : '${Colors.light.primary}',
         fillOpacity: 1,
-        strokeColor: active ? Colors.light.primary : '#ffffff',
+        strokeColor: active ? '${Colors.light.primary}' : '#ffffff',
         strokeWeight: active ? 2 : 1.5,
         scale:  active ? 2.2 : 1.8,
         anchor: new google.maps.Point(12, 22),
@@ -154,6 +155,17 @@ function buildMapHTML(locals: Local[]): string {
         });
       });
 
+      // Encuadrar todos los locales (antes el mapa quedaba centrado en el
+      // usuario y los pins podían quedar fuera de pantalla)
+      var bounds = new google.maps.LatLngBounds();
+      LOCALS.forEach(function(l) { bounds.extend({ lat: l.latitude, lng: l.longitude }); });
+      if (LOCALS.length > 1) {
+        map.fitBounds(bounds, 60);
+      } else if (LOCALS.length === 1) {
+        map.setCenter({ lat: LOCALS[0].latitude, lng: LOCALS[0].longitude });
+        map.setZoom(15);
+      }
+
       map.addListener('click', function() {
         if (activeIdx >= 0) {
           allMarkers[activeIdx].setIcon(makePin(false));
@@ -168,8 +180,18 @@ function buildMapHTML(locals: Local[]): string {
         navigator.geolocation.getCurrentPosition(
           function(pos) {
             userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-            map.setCenter(userPos);
-            map.setZoom(14);
+            // Solo incluir al usuario en el encuadre si está cerca (< 30 km) de
+            // los locales; si no, los locales quedarían fuera de pantalla.
+            var cerca = LOCALS.length === 0 || LOCALS.some(function(l) {
+              return Math.abs(l.latitude - userPos.lat) < 0.27 && Math.abs(l.longitude - userPos.lng) < 0.33;
+            });
+            if (LOCALS.length === 0) {
+              map.setCenter(userPos);
+              map.setZoom(14);
+            } else if (cerca) {
+              bounds.extend(userPos);
+              map.fitBounds(bounds, 60);
+            }
             userMarker = new google.maps.Marker({
               position: userPos,
               map: map,
@@ -201,6 +223,7 @@ type LocationStatus = "loading" | "granted" | "denied"
 
 export default function MapaScreen() {
     const router = useRouter()
+    const insets = useSafeAreaInsets()
     const { locals, loading: localsLoading, fetchLocals } = useLocals()
     const [locationStatus, setLocationStatus] = useState<LocationStatus>(
         Platform.OS === "web" ? "granted" : "loading",
@@ -347,9 +370,11 @@ export default function MapaScreen() {
         <View style={styles.container}>
             {/* Counter badge */}
             {localsWithCoords.length > 0 && (
-                <View style={styles.badge} pointerEvents="none">
+                <View style={[styles.badge, { top: insets.top + 10 }]} pointerEvents="none">
                     <Ionicons name="location" size={13} color={Colors.light.primary} />
-                    <Text style={styles.badgeText}>{localsWithCoords.length} locales</Text>
+                    <Text style={styles.badgeText}>
+                        {localsWithCoords.length} {localsWithCoords.length === 1 ? "local" : "locales"}
+                    </Text>
                 </View>
             )}
 
