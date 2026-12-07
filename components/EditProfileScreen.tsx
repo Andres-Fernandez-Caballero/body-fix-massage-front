@@ -24,7 +24,7 @@ const ProfileSchema = z
     name:                  z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
     email:                 z.email("Ingresá un email válido"),
     current_password:      z.string().optional().or(z.literal("")),
-    password:              z.string().min(6, "La contraseña debe tener al menos 6 caracteres").optional().or(z.literal("")),
+    password:              z.string().min(8, "La contraseña debe tener al menos 8 caracteres").optional().or(z.literal("")),
     password_confirmation: z.string().optional().or(z.literal("")),
   })
   .refine(
@@ -98,6 +98,17 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
   }
 
   const handleSave = async () => {
+    // Cambiar el email también exige la contraseña actual (igual que el backend).
+    const cambiaEmail = email.trim().toLowerCase() !== (user?.email ?? "").trim().toLowerCase()
+    if (cambiaEmail && !currentPassword) {
+      toast({
+        title: "Datos inválidos",
+        description: "Ingresá tu contraseña actual para cambiar el email.",
+        variant: "danger",
+      })
+      return
+    }
+
     const result = ProfileSchema.safeParse({
       name,
       email,
@@ -124,6 +135,10 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
     } = {
       name:  result.data.name,
       email: result.data.email,
+    }
+
+    if (cambiaEmail) {
+      payload.current_password = result.data.current_password
     }
 
     if (result.data.password) {
@@ -218,7 +233,7 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
 
           {/* ── Cambio de contraseña ── */}
           <Text style={[styles.sectionLabel, { marginTop: 8 }]}>Cambiar contraseña</Text>
-          <Text style={styles.sectionHint}>Dejá los campos en blanco si no querés cambiarla.</Text>
+          <Text style={styles.sectionHint}>Dejá los campos en blanco si no querés cambiarla. Si cambiás el email, ingresá tu contraseña actual.</Text>
 
           {/* Contraseña actual */}
           <View style={styles.inputContainer}>
@@ -246,7 +261,7 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
               <Ionicons name="lock-open-outline" size={18} color={Colors.light.icon} style={styles.inputIcon} />
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 8 caracteres"
                 placeholderTextColor={Colors.light.icon}
                 value={password}
                 onChangeText={setPassword}

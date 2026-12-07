@@ -70,13 +70,6 @@ export default function ClientLayout() {
         }}
       />
       <Tabs.Screen
-        name="book/[id]"
-        options={{
-          href: null,
-          tabBarStyle: { display: "none" },
-        }}
-      />
-      <Tabs.Screen
         name="edit-profile"
         options={{
           href: null,

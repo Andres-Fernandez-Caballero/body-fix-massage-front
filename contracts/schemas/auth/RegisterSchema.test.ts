@@ -116,13 +116,25 @@ describe('RegisterSchema', () => {
     });
 
     describe('password / password_confirmation', () => {
-        it('rechaza contraseñas de menos de 6 caracteres', () => {
+        it('rechaza contraseñas de menos de 8 caracteres (igual que el backend)', () => {
             const result = RegisterSchema.safeParse({
                 ...validPayload,
-                password: '123',
-                password_confirmation: '123',
+                password: 'abc1234',
+                password_confirmation: 'abc1234',
             });
             expect(result.success).toBe(false);
+            if (!result.success) {
+                expect(result.error.issues[0]?.message).toBe('La contraseña debe tener al menos 8 caracteres.');
+            }
+        });
+
+        it('acepta contraseñas de 8 caracteres', () => {
+            const result = RegisterSchema.safeParse({
+                ...validPayload,
+                password: 'abcd1234',
+                password_confirmation: 'abcd1234',
+            });
+            expect(result.success).toBe(true);
         });
 
         it('rechaza cuando password y password_confirmation no coinciden', () => {
