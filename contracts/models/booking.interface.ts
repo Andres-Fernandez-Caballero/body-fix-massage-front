@@ -20,6 +20,18 @@ export interface BookingState {
  */
 export type RescheduleBlockedReason = 'estado' | 'sin_reprogramaciones' | 'menos_de_24hs';
 
+/**
+ * Estado de la calificación de un turno finalizado (CU010):
+ * - `pending`   → todavía se puede calificar (48 hs desde la finalización)
+ * - `rated`     → ya se calificó
+ * - `not_rated` → venció el plazo de 48 hs sin calificación (flujo 4A)
+ * null si el turno no está finalizado.
+ */
+export type ReviewStatus = 'pending' | 'rated' | 'not_rated';
+
+/** Quién canceló un turno (App\\Enums\\BookingCancelledBy en el backend). */
+export type BookingCancelledBy = 'client' | 'local' | 'therapist' | 'system';
+
 export interface Booking {
     id: number;
     therapistId: number | null;
@@ -44,8 +56,17 @@ export interface Booking {
     rescheduleBlockedReason?: RescheduleBlockedReason | null;
     /** ISO 8601 (UTC). Hasta cuándo se puede pedir la reprogramación (24 hs antes del turno). */
     rescheduleDeadlineAt?: string | null;
+    /** CU014 2A: motivo de la cancelación (null si no hay o el turno no está cancelado). */
+    cancellationReason?: string | null;
+    /** Quién canceló el turno; null si no está cancelado. */
+    cancelledBy?: BookingCancelledBy | null;
     state: BookingState;
     hasReview: boolean;
+    /** Calculado por el backend: si hoy se puede calificar este turno (CU010). */
+    canReview?: boolean;
+    /** ISO 8601 (UTC). Hasta cuándo se puede calificar (48 hs desde la finalización); null si no está finalizado. */
+    reviewDeadlineAt?: string | null;
+    reviewStatus?: ReviewStatus | null;
     reviewLocalScore: number | null;
     localName: string | null;
     localDireccion: string | null;

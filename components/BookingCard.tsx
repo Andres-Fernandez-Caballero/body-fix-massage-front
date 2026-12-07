@@ -17,9 +17,11 @@ interface BookingCardProps {
   }
   onViewDetails?: () => void
   onReview?: () => void
+  /** CU010: plazo para calificar ("Podés calificar hasta…") o aviso de que venció. */
+  reviewNote?: string | null
 }
 
-export default function BookingCard({ booking, onViewDetails, onReview }: BookingCardProps) {
+export default function BookingCard({ booking, onViewDetails, onReview, reviewNote }: BookingCardProps) {
   const isPendingPayment = booking.status === "pending_payment"
   const isPending   = booking.status === "pending"
   const isConfirmed = booking.status === "confirmed"
@@ -128,11 +130,21 @@ export default function BookingCard({ booking, onViewDetails, onReview }: Bookin
           <Text style={styles.reviewButtonText}>Dejar reseña</Text>
         </TouchableOpacity>
       )}
+
+      {isCompleted && !booking.rating && reviewNote ? (
+        <Text style={styles.reviewNote}>{reviewNote}</Text>
+      ) : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  reviewNote: {
+    fontSize: 12,
+    color: Colors.light.icon,
+    textAlign: "center",
+    marginTop: 8,
+  },
   card: {
     backgroundColor: Colors.light.background,
     borderRadius: 18,

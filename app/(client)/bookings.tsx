@@ -22,6 +22,8 @@ import { getBookingPaymentStatus, cancelPendingBooking } from "@/data/api/locals
 import { LayoutWithNotifications } from "@/components/LayoutWithNotifications"
 import { Ionicons } from "@expo/vector-icons"
 import { Booking } from "@/contracts/models/booking.interface"
+import { canReviewBooking, getReviewBlockedMessage, getReviewDeadlineMessage } from "@/lib/booking-review"
+import { getCancellationInfo, hasBookingStarted } from "@/lib/booking-cancellation"
 import RescheduleBookingModal, { canRescheduleBooking, getRescheduleBlockedMessage, toLocalDateTime } from "@/components/RescheduleBookingModal"
 
 /**
@@ -76,7 +78,12 @@ function BookingDetailModal({
   const pollingTimer              = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // El backend permite cancelar salvo `cancelled`/`completed`; `expired` tampoco tiene sentido.
-  const canCancel = booking.state.name === 'pending' || booking.state.name === 'confirmed' || booking.state.name === 'pending_payment'
+  // CU007: si la fecha/hora del turno ya llegó tampoco se puede cancelar (el backend responde 422).
+  const canCancel =
+    (booking.state.name === 'pending' || booking.state.name === 'confirmed' || booking.state.name === 'pending_payment') &&
+    !hasBookingStarted(booking)
+  // CU014 2A: motivo de la cancelación (si el turno está cancelado y lo tiene).
+  const cancellationInfo = getCancellationInfo(booking)
   // R4: una sola reprogramación y con 24 hs o más de anticipación (lo decide el backend).
   const canReschedule = canRescheduleBooking(booking)
   const rescheduleBlockedMessage = getRescheduleBlockedMessage(booking)
@@ -290,6 +297,13 @@ function BookingDetailModal({
             ) : null}
             {booking.notes ? (
               <DetailRow icon="document-text-outline" label="Notas"  value={booking.notes} />
+            ) : null}
+            {cancellationInfo ? (
+              <DetailRow
+                icon="chatbox-ellipses-outline"
+                label={cancellationInfo.cancelledByLabel ? `Motivo de la cancelación (${cancellationInfo.cancelledByLabel.toLowerCase()})` : "Motivo de la cancelación"}
+                value={cancellationInfo.reason}
+              />
             ) : null}
             {wasRescheduled ? (
               <DetailRow
@@ -565,9 +579,14 @@ export default function BookingsScreen() {
                   booking={toCardProps(booking)}
                   onViewDetails={() => setSelectedBooking(booking)}
                   onReview={
-                    booking.state.name === "completed" && !booking.hasReview
+                    canReviewBooking(booking)
                       ? () => handleReview(booking)
                       : undefined
+                  }
+                  reviewNote={
+                    booking.state.name === "completed" && !booking.hasReview
+                      ? getReviewDeadlineMessage(booking) ?? getReviewBlockedMessage(booking)
+                      : null
                   }
                 />
               ))}

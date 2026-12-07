@@ -9,10 +9,12 @@ import {
   Platform,
 } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Ionicons } from "@expo/vector-icons"
 import { Colors } from "@/constants/Colors"
 import { useReview } from "@/hooks/use-review"
+import { useBookings } from "@/hooks/use-bookings"
+import { canReviewBooking, getReviewBlockedMessage, getReviewDeadlineMessage } from "@/lib/booking-review"
 
 function StarRow({
   label,
@@ -63,6 +65,17 @@ export default function ReviewScreen() {
 
   const { loading, error, success, submitReview } = useReview(id)
 
+  // CU010: el turno (si ya está en el store o tras pedirlo) dice si todavía se
+  // puede calificar y hasta cuándo. Si se entra desde la notificación y no está
+  // cargado, se piden los turnos una vez.
+  const { bookings, fetchBookings } = useBookings()
+  const booking = bookings.find((b) => b.id === id)
+  useEffect(() => {
+    if (!booking) fetchBookings()
+  }, [id])
+  const blockedMessage = booking ? getReviewBlockedMessage(booking) : null
+  const deadlineMessage = booking ? getReviewDeadlineMessage(booking) : null
+
   const handleSubmit = () => {
     if (localScore === 0) return
     submitReview({
@@ -87,6 +100,21 @@ export default function ReviewScreen() {
     )
   }
 
+  if (booking && !canReviewBooking(booking) && blockedMessage) {
+    return (
+      <View style={styles.successContainer}>
+        <View style={[styles.successIcon, { backgroundColor: Colors.light.errorLight }]}>
+          <Ionicons name="time-outline" size={64} color={Colors.light.error} />
+        </View>
+        <Text style={styles.successTitle}>No podés calificar este turno</Text>
+        <Text style={styles.successText}>{blockedMessage}</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.replace("/(client)/bookings")} activeOpacity={0.85}>
+          <Text style={styles.backBtnText}>Ver mis turnos</Text>
+        </TouchableOpacity>
+      </View>
+    )
+  }
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -104,6 +132,9 @@ export default function ReviewScreen() {
         ) : null}
 
         <Text style={styles.intro}>Contanos cómo fue tu experiencia.</Text>
+        {deadlineMessage ? (
+          <Text style={styles.intro}>{deadlineMessage}.</Text>
+        ) : null}
 
         {/* Local rating */}
         <View style={styles.card}>
