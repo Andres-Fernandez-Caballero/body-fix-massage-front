@@ -33,6 +33,17 @@ interface RegisterRequest {
     password_confirmation: string;
 }
 
+interface MessageResponse {
+    message: string;
+}
+
+interface ResetPasswordRequest {
+    email: string;
+    code: string;
+    password: string;
+    password_confirmation: string;
+}
+
 interface UpdateProfileRequest {
     name: string;
     email: string;
@@ -45,7 +56,10 @@ export const authApi = {
     login: (data: LoginRequest) => axiosInstance.post<LoginResponse>('/api/v1/auth/login', data),
     register: (data: RegisterRequest) => axiosInstance.post<RegisterResponse>('/api/v1/auth/register/client', data),
     logout: () => axiosInstance.post<LogoutResponse>('/api/v1/auth/logout'),
-    forgotPassword: (email: string) => axiosInstance.post('/api/v1/auth/forgot-password', { email }),
+    // CU004: pide un código de 6 dígitos por mail (responde 200 exista o no el email).
+    forgotPassword: (email: string) => axiosInstance.post<MessageResponse>('/api/v1/auth/forgot-password', { email }),
+    // CU004: cambia la contraseña con el código; 422 si el código es incorrecto o venció.
+    resetPassword: (data: ResetPasswordRequest) => axiosInstance.post<MessageResponse>('/api/v1/auth/reset-password', data),
     updateProfile: (data: UpdateProfileRequest) => axiosInstance.put<{ user: User }>('/api/v1/users/me', data),
     uploadProfilePhoto: (uri: string, mimeType: string, webFile?: File) => {
         const formData = new FormData();

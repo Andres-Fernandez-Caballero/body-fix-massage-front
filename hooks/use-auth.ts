@@ -1,5 +1,6 @@
 import { LoginSchemaType } from "@/contracts/schemas/auth/LoginSchema";
 import { RegisterSchemaType } from "@/contracts/schemas/auth/RegisterSchema";
+import { ResetPasswordSchemaType } from "@/contracts/schemas/auth/ResetPasswordSchema";
 import { authApi } from "@/data/api/auth.api";
 import { useAuthStore } from "@/data/store/auth.storage";
 import { useCallback, useEffect, useState } from "react";
@@ -154,11 +155,23 @@ export function useAuth() {
     }
   }, []);
 
+  const resetPassword = useCallback(async (data: ResetPasswordSchemaType): Promise<{ ok: true } | { ok: false; message: string }> => {
+    try {
+      await authApi.resetPassword(data);
+      return { ok: true };
+    } catch (error: any) {
+      const apiError = parseApiError(error);
+      setErrors([apiError.message]);
+      return { ok: false, message: apiError.message };
+    }
+  }, []);
+
   return {
     login,
     register,
     logout,
     forgotPassword,
+    resetPassword,
     updateProfile,
     uploadProfilePhoto,
     authState: useAuthStore((s) => s.authState),

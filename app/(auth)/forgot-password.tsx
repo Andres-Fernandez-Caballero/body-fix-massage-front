@@ -17,20 +17,18 @@ import { Colors } from "@/constants/Colors"
 import { Ionicons } from "@expo/vector-icons"
 import { useAuth } from "@/hooks/use-auth"
 import { useToast } from "@/hooks/use-toast"
-import { z } from "zod"
+import { ForgotPasswordSchema } from "@/contracts/schemas/auth/ResetPasswordSchema"
 
-const EmailSchema = z.object({ email: z.email() })
-
+// CU004 "Recuperar contraseña", paso 1: el cliente ingresa su email y le mandamos un código.
 export default function ForgotPasswordScreen() {
   const router = useRouter()
   const { forgotPassword } = useAuth()
   const { toast } = useToast()
   const [email, setEmail] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const [sent, setSent] = useState(false)
 
   const handleSubmit = async () => {
-    const result = EmailSchema.safeParse({ email })
+    const result = ForgotPasswordSchema.safeParse({ email: email.trim() })
     if (!result.success) {
       toast({
         title: "Email inválido",
@@ -41,15 +39,15 @@ export default function ForgotPasswordScreen() {
     }
 
     setIsLoading(true)
-    const outcome = await forgotPassword(email)
+    const outcome = await forgotPassword(result.data.email)
     setIsLoading(false)
 
     if (outcome === "sent") {
-      setSent(true)
+      router.push({ pathname: "/(auth)/reset-password", params: { email: result.data.email } })
     } else {
       toast({
         title: "Error",
-        description: "No se pudo enviar el correo. Intentá de nuevo.",
+        description: "No pudimos enviar el código. Intentá de nuevo en un rato.",
         variant: "danger",
       })
     }
@@ -57,7 +55,12 @@ export default function ForgotPasswordScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <ScrollView contentContainerStyle={styles.scrollContent} bounces={false} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.brandHeader}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={20} color={Colors.light.primary} />
@@ -67,61 +70,45 @@ export default function ForgotPasswordScreen() {
           </View>
         </View>
 
-        {sent ? (
-          <View style={styles.successContainer}>
-            <View style={styles.successIcon}>
-              <Ionicons name="mail-outline" size={40} color={Colors.light.primary} />
+        <View style={styles.header}>
+          <Text style={styles.title}>¿Olvidaste tu contraseña?</Text>
+          <Text style={styles.subtitle}>
+            Ingresá tu email y te mandamos un código de 6 números para que elijas una contraseña nueva.
+          </Text>
+        </View>
+
+        <View style={styles.form}>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Email</Text>
+            <View style={styles.inputWrapper}>
+              <Ionicons name="mail-outline" size={18} color={Colors.light.icon} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Ingresá tu email"
+                placeholderTextColor={Colors.light.icon}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                autoCorrect={false}
+                returnKeyType="send"
+                onSubmitEditing={handleSubmit}
+              />
             </View>
-            <Text style={styles.title}>Revisá tu correo</Text>
-            <Text style={styles.successText}>
-              Te enviamos un link para restablecer tu contraseña a{" "}
-              <Text style={styles.emailHighlight}>{email}</Text>.
-              Puede tardar unos minutos en llegar.
-            </Text>
-            <TouchableOpacity style={styles.backToLoginButton} onPress={() => router.back()}>
-              <Text style={styles.backToLoginText}>Volver al inicio de sesión</Text>
-            </TouchableOpacity>
           </View>
-        ) : (
-          <>
-            <View style={styles.header}>
-              <Text style={styles.title}>Olvidaste tu contraseña</Text>
-              <Text style={styles.subtitle}>
-                Ingresá tu email y te enviamos un link para restablecerla.
-              </Text>
-            </View>
 
-            <View style={styles.form}>
-              <View style={styles.inputContainer}>
-                <Text style={styles.label}>Email</Text>
-                <View style={styles.inputWrapper}>
-                  <Ionicons name="mail-outline" size={18} color={Colors.light.icon} style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Ingresá tu email"
-                    placeholderTextColor={Colors.light.icon}
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
-                  />
-                </View>
-              </View>
-
-              <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={isLoading}>
-                {isLoading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <>
-                    <Text style={styles.submitButtonText}>Enviar link</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#fff" />
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </>
-        )}
+          <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={isLoading}>
+            {isLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Text style={styles.submitButtonText}>Enviar código</Text>
+                <Ionicons name="arrow-forward" size={18} color="#fff" />
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   )
@@ -226,41 +213,5 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "700",
     letterSpacing: 0.2,
-  },
-  successContainer: {
-    flex: 1,
-    alignItems: "center",
-    paddingTop: 20,
-  },
-  successIcon: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: Colors.light.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 28,
-  },
-  successText: {
-    fontSize: 15,
-    color: Colors.light.icon,
-    lineHeight: 23,
-    textAlign: "center",
-    marginBottom: 36,
-  },
-  emailHighlight: {
-    color: Colors.light.text,
-    fontWeight: "600",
-  },
-  backToLoginButton: {
-    backgroundColor: Colors.light.primaryLight,
-    borderRadius: 14,
-    paddingVertical: 15,
-    paddingHorizontal: 32,
-  },
-  backToLoginText: {
-    color: Colors.light.primary,
-    fontSize: 15,
-    fontWeight: "700",
   },
 })

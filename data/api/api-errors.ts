@@ -57,6 +57,15 @@ export function parseApiError(error: unknown): ApiError {
       };
     }
 
+    // 429 → throttle de Laravel (demasiados intentos)
+    if (status === 429) {
+      return {
+        type: 'validation',
+        status,
+        message: 'Hiciste demasiados intentos. Esperá un minuto y volvé a probar.',
+      };
+    }
+
     // 500+
     if (status && status >= 500) {
       return {
