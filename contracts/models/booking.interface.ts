@@ -12,6 +12,14 @@ export interface BookingState {
     description: string;
 }
 
+/**
+ * Motivo por el que un turno no se puede reprogramar (R4):
+ * - `estado`               → no está confirmado y pago
+ * - `sin_reprogramaciones` → ya usó la reprogramación permitida
+ * - `menos_de_24hs`        → faltan menos de 24 hs para el turno
+ */
+export type RescheduleBlockedReason = 'estado' | 'sin_reprogramaciones' | 'menos_de_24hs';
+
 export interface Booking {
     id: number;
     therapistId: number | null;
@@ -30,6 +38,12 @@ export interface Booking {
     originalStartTime?: string | null;
     /** ISO 8601 (UTC). Límite máximo al reprogramar (original + 24hs), calculado por el backend. */
     maxRescheduleAt?: string | null;
+    /** Calculado por el backend: si hoy se puede reprogramar este turno (R4). */
+    canReschedule?: boolean;
+    /** Motivo cuando `canReschedule` es false; null si se puede. */
+    rescheduleBlockedReason?: RescheduleBlockedReason | null;
+    /** ISO 8601 (UTC). Hasta cuándo se puede pedir la reprogramación (24 hs antes del turno). */
+    rescheduleDeadlineAt?: string | null;
     state: BookingState;
     hasReview: boolean;
     reviewLocalScore: number | null;

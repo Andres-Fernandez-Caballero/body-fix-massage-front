@@ -22,7 +22,7 @@ import { getBookingPaymentStatus, cancelPendingBooking } from "@/data/api/locals
 import { LayoutWithNotifications } from "@/components/LayoutWithNotifications"
 import { Ionicons } from "@expo/vector-icons"
 import { Booking } from "@/contracts/models/booking.interface"
-import RescheduleBookingModal, { canRescheduleBooking, toLocalDateTime } from "@/components/RescheduleBookingModal"
+import RescheduleBookingModal, { canRescheduleBooking, getRescheduleBlockedMessage, toLocalDateTime } from "@/components/RescheduleBookingModal"
 
 /**
  * Estimación local del reembolso (el backend hace el cálculo real).
@@ -77,8 +77,9 @@ function BookingDetailModal({
 
   // El backend permite cancelar salvo `cancelled`/`completed`; `expired` tampoco tiene sentido.
   const canCancel = booking.state.name === 'pending' || booking.state.name === 'confirmed' || booking.state.name === 'pending_payment'
-  // Solo turnos confirmados (pagos) con reprogramaciones restantes.
+  // R4: una sola reprogramación y con 24 hs o más de anticipación (lo decide el backend).
   const canReschedule = canRescheduleBooking(booking)
+  const rescheduleBlockedMessage = getRescheduleBlockedMessage(booking)
   const showRescheduleInfo = booking.state.name === 'confirmed' && booking.remainingReschedules != null
   const refundEstimate = showCancelConfirm ? getRefundEstimate(booking) : null
 
@@ -365,6 +366,12 @@ function BookingDetailModal({
                 <Text style={modalStyles.rescheduleButtonText}>Reprogramar turno</Text>
               </TouchableOpacity>
             )}
+            {showRescheduleInfo && !canReschedule && rescheduleBlockedMessage ? (
+              <View style={modalStyles.rescheduleHint}>
+                <Ionicons name="information-circle-outline" size={15} color={Colors.light.icon} />
+                <Text style={modalStyles.rescheduleHintText}>{rescheduleBlockedMessage}</Text>
+              </View>
+            ) : null}
 
             {/* ── Cancelar turno ── */}
             {canCancel && (
@@ -835,6 +842,13 @@ const modalStyles = StyleSheet.create({
     color: Colors.light.error,
     lineHeight: 18,
   },
+  rescheduleHint: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: -2,
+  },
+  rescheduleHintText: { flex: 1, fontSize: 12, color: Colors.light.icon, lineHeight: 16 },
   rescheduleButton: {
     flexDirection: "row",
     alignItems: "center",

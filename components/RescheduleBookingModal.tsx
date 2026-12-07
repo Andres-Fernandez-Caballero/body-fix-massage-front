@@ -22,9 +22,8 @@ export function toLocalDateTime(date: string, time: string): Date {
   return new Date(`${date}T${time.slice(0, 5)}:00`)
 }
 
-export function canRescheduleBooking(booking: Booking): boolean {
-  return booking.state.name === "confirmed" && (booking.remainingReschedules ?? 0) > 0
-}
+// La lógica de R4 (una sola vez, con 24 hs o más) vive en lib/booking-reschedule.
+export { canRescheduleBooking, getRescheduleBlockedMessage } from "@/lib/booking-reschedule"
 
 const formatDay = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("es-AR", {
