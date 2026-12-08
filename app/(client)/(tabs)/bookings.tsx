@@ -254,7 +254,6 @@ function BookingDetailModal({
   )
 
   return (
-    <>
     <Modal
       visible
       transparent
@@ -431,61 +430,61 @@ function BookingDetailModal({
           </ScrollView>
         </View>
       </View>
-    </Modal>
 
-    <Modal visible={showCancelConfirm} transparent animationType="fade" onRequestClose={() => setShowCancelConfirm(false)}>
-      <View style={modalStyles.confirmOverlay}>
-        <TouchableOpacity style={modalStyles.backdrop} onPress={() => setShowCancelConfirm(false)} activeOpacity={1} />
-        <View style={modalStyles.confirmCard}>
-          <View style={modalStyles.confirmIconWrapper}>
-            <Ionicons name="close-circle-outline" size={32} color={Colors.light.error} />
-          </View>
-          <Text style={modalStyles.confirmTitle}>Cancelar turno</Text>
-          <Text style={modalStyles.confirmMessage}>¿Estás seguro que querés cancelar este turno?</Text>
-
-          {refundEstimate && (
-            <View style={modalStyles.refundBox}>
-              <Text style={modalStyles.refundTitle}>
-                Reembolso del {refundEstimate.percent}% ({formatMoney(refundEstimate.amount)})
-              </Text>
-              <Text style={modalStyles.refundText}>
-                {refundEstimate.percent === 100
-                  ? "Cancelás con 24hs o más de anticipación, así que te corresponde el total abonado."
-                  : "Faltan menos de 24hs para el turno, así que te corresponde la mitad de lo abonado."}
-                {" "}El reembolso no es automático: se te transferirá de forma manual.
-              </Text>
+      {/* Anidados: en iOS un Modal hermano no se presenta mientras el detalle está abierto */}
+      <Modal visible={showCancelConfirm} transparent animationType="fade" onRequestClose={() => setShowCancelConfirm(false)}>
+        <View style={modalStyles.confirmOverlay}>
+          <TouchableOpacity style={modalStyles.backdrop} onPress={() => setShowCancelConfirm(false)} activeOpacity={1} />
+          <View style={modalStyles.confirmCard}>
+            <View style={modalStyles.confirmIconWrapper}>
+              <Ionicons name="close-circle-outline" size={32} color={Colors.light.error} />
             </View>
-          )}
+            <Text style={modalStyles.confirmTitle}>Cancelar turno</Text>
+            <Text style={modalStyles.confirmMessage}>¿Estás seguro que querés cancelar este turno?</Text>
 
-          <View style={modalStyles.confirmActions}>
-            <TouchableOpacity
-              style={modalStyles.confirmSecondaryBtn}
-              onPress={() => setShowCancelConfirm(false)}
-              activeOpacity={0.8}
-            >
-              <Text style={modalStyles.confirmSecondaryBtnText}>No</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={modalStyles.confirmDestructiveBtn}
-              onPress={confirmCancel}
-              activeOpacity={0.85}
-            >
-              <Text style={modalStyles.confirmDestructiveBtnText}>Sí, cancelar</Text>
-            </TouchableOpacity>
+            {refundEstimate && (
+              <View style={modalStyles.refundBox}>
+                <Text style={modalStyles.refundTitle}>
+                  Reembolso del {refundEstimate.percent}% ({formatMoney(refundEstimate.amount)})
+                </Text>
+                <Text style={modalStyles.refundText}>
+                  {refundEstimate.percent === 100
+                    ? "Cancelás con 24hs o más de anticipación, así que te corresponde el total abonado."
+                    : "Faltan menos de 24hs para el turno, así que te corresponde la mitad de lo abonado."}
+                  {" "}El reembolso se hace automáticamente por Mercado Pago al medio con el que pagaste.
+                </Text>
+              </View>
+            )}
+
+            <View style={modalStyles.confirmActions}>
+              <TouchableOpacity
+                style={modalStyles.confirmSecondaryBtn}
+                onPress={() => setShowCancelConfirm(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={modalStyles.confirmSecondaryBtnText}>No</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={modalStyles.confirmDestructiveBtn}
+                onPress={confirmCancel}
+                activeOpacity={0.85}
+              >
+                <Text style={modalStyles.confirmDestructiveBtnText}>Sí, cancelar</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
 
-    {showRescheduleInfo && (
-      <RescheduleBookingModal
-        booking={booking}
-        visible={showReschedule}
-        onClose={() => setShowReschedule(false)}
-        onRescheduled={handleRescheduled}
-      />
-    )}
-    </>
+      {showRescheduleInfo && (
+        <RescheduleBookingModal
+          booking={booking}
+          visible={showReschedule}
+          onClose={() => setShowReschedule(false)}
+          onRescheduled={handleRescheduled}
+        />
+      )}
+    </Modal>
   )
 }
 
