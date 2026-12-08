@@ -3,6 +3,8 @@ import {
     ActivityIndicator, Image, Platform,
 } from "react-native"
 import * as WebBrowser from 'expo-web-browser'
+import * as Linking from 'expo-linking'
+import { parsePaymentReturn } from '@/lib/payment-return'
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router"
 import { Colors } from "@/constants/Colors"
 import { Ionicons } from "@expo/vector-icons"
@@ -102,23 +104,30 @@ export default function ReservarScreen() {
 
             if (booking.state.name === 'pending_payment') {
                 // ── Flujo con monto (Mercado Pago) ─────────────────────────
+                const returnUrl = Platform.OS === 'web' ? undefined : Linking.createURL('payment-callback')
                 const paymentResult = await createPayment({
                     bookingId:     booking.id,
                     paymentMethod: 'mercado_pago',
                     platform:      Platform.OS === 'web' ? 'web' : 'native',
+                    returnUrl,
                 })
                 const paymentUrl = paymentResult.payment_url
                 if (!paymentUrl) throw new Error('No se recibió URL de pago.')
 
-                // El resultado del pago se resuelve en /payment-callback, al que se
-                // llega por deep link (bodyfix://payment-callback, nativo) o por
-                // redirección real del backend (web) una vez que Mercado Pago confirma.
-                // No esperamos ningún resultado acá: evita la carrera entre esta pantalla
-                // y la navegación automática de Expo Router hacia esa ruta.
+                // Web: el backend redirige a /payment-callback.
+                // App: MP vuelve solo (auto_return) al backend, que redirige a returnUrl;
+                // openAuthSessionAsync detecta esa vuelta, cierra el navegador y nos
+                // devuelve la URL con el resultado. Si el cliente cierra el navegador,
+                // igual vamos a /payment-callback a verificar (puede haber pagado).
                 if (Platform.OS === 'web') {
                     window.location.href = paymentUrl
                 } else {
-                    await WebBrowser.openBrowserAsync(paymentUrl)
+                    const result = await WebBrowser.openAuthSessionAsync(paymentUrl, returnUrl)
+                    const parsed = result.type === 'success' ? parsePaymentReturn(result.url) : null
+                    router.replace({
+                        pathname: '/payment-callback',
+                        params: { status: parsed?.status ?? 'pending', booking_id: String(parsed?.bookingId ?? booking.id) },
+                    })
                 }
             } else {
                 // ── Flujo sin monto ────────────────────────────────────────

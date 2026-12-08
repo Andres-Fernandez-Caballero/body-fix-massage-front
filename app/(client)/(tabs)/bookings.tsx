@@ -11,6 +11,8 @@ import {
   Platform,
 } from "react-native"
 import * as WebBrowser from 'expo-web-browser'
+import * as ExpoLinking from 'expo-linking'
+import { parsePaymentReturn } from '@/lib/payment-return'
 import { Colors } from "@/constants/Colors"
 import BookingCard from "@/components/BookingCard"
 import { useCallback, useRef, useState } from "react"
@@ -18,7 +20,7 @@ import { useFocusEffect, useRouter } from "expo-router"
 import { useBookings } from "@/hooks/use-bookings"
 import { usePayments } from "@/hooks/use-payments"
 import { useToast } from "@/hooks/use-toast"
-import { getBookingPaymentStatus, cancelPendingBooking } from "@/data/api/locals.api"
+import { getBookingPaymentStatus } from "@/data/api/locals.api"
 import { LayoutWithNotifications } from "@/components/LayoutWithNotifications"
 import { Ionicons } from "@expo/vector-icons"
 import { Booking } from "@/contracts/models/booking.interface"
@@ -184,33 +186,33 @@ function BookingDetailModal({
     setPayError(null)
     setPayPhase('creating')
     try {
+      const returnUrl = Platform.OS === 'web' ? undefined : ExpoLinking.createURL('payment-callback')
       const paymentResult = await createPayment({
         bookingId:     booking.id,
         paymentMethod: 'mercado_pago',
         platform:      Platform.OS === 'web' ? 'web' : 'native',
+        returnUrl,
       })
       const paymentUrl = paymentResult.payment_url
       if (!paymentUrl) throw new Error('No se recibió URL de pago.')
 
-      const result = await WebBrowser.openAuthSessionAsync(paymentUrl, 'bodyfix://')
+      const result = await WebBrowser.openAuthSessionAsync(paymentUrl, returnUrl)
 
       if (result.type === 'success') {
-        const redirectUrl = new URL(result.url)
-        const status      = redirectUrl.searchParams.get('status')
-        if (status === 'success' || status === 'approved') {
+        const status = parsePaymentReturn(result.url)?.status
+        if (status === 'success') {
           stopPolling()
           onPaymentSuccess()
-        } else if (status === 'failure' || status === 'rejected') {
+        } else if (status === 'failure') {
           setPayPhase('idle')
           setPayError('El pago fue rechazado. No se realizó ningún cobro.')
         } else {
           startPolling(booking.id)
         }
       } else {
-        // Usuario cerró el browser
-        cancelPendingBooking(booking.id).catch(() => {})
-        setPayPhase('idle')
-        setPayError('Cancelaste el pago.')
+        // Cerró el navegador: puede haber pagado igual (el backend le pregunta a
+        // Mercado Pago). Si no pagó, la reserva vence sola a los pocos minutos.
+        startPolling(booking.id)
       }
     } catch (err: any) {
       setPayPhase('idle')

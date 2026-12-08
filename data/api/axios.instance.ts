@@ -47,7 +47,9 @@ axiosInstance.interceptors.response.use(
     const status = error?.response?.status;
 
     if (__DEV__) {
-      console.error(
+      // 4xx son respuestas esperadas (validación, turno ocupado…) que la pantalla
+      // ya muestra: warn, para no tapar la app con la pantalla roja de errores.
+      (status && status < 500 ? console.warn : console.error)(
         `[axios] ${error.config?.method?.toUpperCase()} ${error.config?.baseURL}${error.config?.url}`,
         status ? `-> ${status}` : '-> no response (network error / timeout)',
         error?.response?.data ?? error.message,

@@ -10,6 +10,8 @@ export interface CreatePaymentRequest {
     bookingId: number,
     paymentMethod: string,
     platform: 'native' | 'web',
+    /** A dónde vuelve la app después del checkout (Linking.createURL('payment-callback')). */
+    returnUrl?: string,
 }
 
 
@@ -18,5 +20,6 @@ export const paymentsApi = {
         booking_id:     data.bookingId,
         payment_method: data.paymentMethod,
         platform:       data.platform,
+        return_url:     data.returnUrl,
     })
 }
