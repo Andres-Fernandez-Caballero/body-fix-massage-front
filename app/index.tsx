@@ -17,6 +17,7 @@ import { useCallback, useEffect } from "react"
 import { secureGet } from "@/lib/store"
 import { Ionicons } from "@expo/vector-icons"
 import Constants from "expo-constants"
+import { API_BASE_URL } from "@/data/api/axios.instance"
 
 const { width, height } = Dimensions.get("window")
 
@@ -111,11 +112,11 @@ export default function WelcomeScreen() {
             </View>
             <Text style={styles.logo}>BodyFix</Text>
             <Text style={styles.tagline}>
-              Masajes profesionales, a tu alcance {process.EXPO_PUBLIC_API_URL}
+              Masajes profesionales, a tu alcance
             </Text>
 
             <Text style={{ color: "rgba(255, 255, 255, 0.5)", fontSize: 16, marginTop: 4 }}>
-              Backend: {process.env.EXPO_PUBLIC_API_URL}
+              Backend: {API_BASE_URL}
             </Text>
 
             <Text style={styles.versionText}>

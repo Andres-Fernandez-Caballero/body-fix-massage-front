@@ -3,9 +3,15 @@ import axios from 'axios';
 import { secureDelete, secureGet } from '@/lib/store';
 import { router } from 'expo-router';
 import { useAuthStore } from '@/data/store/auth.storage';
+import Constants from 'expo-constants';
+import { resolveApiUrl } from '@/lib/api-url';
 
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost';
+// En desarrollo usa la IP actual de la Mac (la del QR de Expo Go), aunque el .env tenga una vieja.
+export const API_BASE_URL = resolveApiUrl(
+  process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost',
+  Constants.expoConfig?.hostUri,
+  __DEV__,
+);
 
 let isLoggingOut = false;
 
