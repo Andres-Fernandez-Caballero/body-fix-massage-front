@@ -4,22 +4,19 @@ import { useEffect, useRef, useState } from 'react'
 import { Colors } from '@/constants/Colors'
 import { Ionicons } from '@expo/vector-icons'
 import { getBookingPaymentStatus } from '@/data/api/locals.api'
+import { nextPollStep } from '@/lib/payment-result'
 
-type Phase = 'resolving' | 'success' | 'failure' | 'timeout'
+type Phase = 'resolving' | 'success' | 'refunded' | 'failure' | 'timeout'
 
 export default function PaymentCallbackScreen() {
     const router    = useRouter()
     const { status, booking_id } = useLocalSearchParams<{ status: string; booking_id: string }>()
 
-    // El backend puede enviar sus propios valores ('success'/'failure')
-    // o los de MP directamente ('approved'/'rejected'/'cancelled').
-    const isSuccess = status === 'success' || status === 'approved'
+    // Un rechazo se puede mostrar directo (no hay cobro). Un "success" NO: cualquiera puede
+    // abrir este link, y el pago pudo haberse devuelto (Fase 4). Siempre se consulta al backend.
     const isFailure = status === 'failure' || status === 'rejected' || status === 'cancelled'
 
-    const [phase, setPhase] = useState<Phase>(
-        isSuccess ? 'success' :
-        isFailure ? 'failure' : 'resolving'
-    )
+    const [phase, setPhase] = useState<Phase>(isFailure ? 'failure' : 'resolving')
 
     const pollingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -30,10 +27,9 @@ export default function PaymentCallbackScreen() {
 
         getBookingPaymentStatus(bookingId)
             .then(result => {
-                if (result.payment_status === 'approved') {
-                    setPhase('success')
-                } else if (result.payment_status === 'rejected') {
-                    setPhase('failure')
+                const step = nextPollStep(result)
+                if (step === 'success' || step === 'refunded' || step === 'failure') {
+                    setPhase(step)
                 } else if (attempt < MAX_ATTEMPTS) {
                     pollingTimer.current = setTimeout(() => poll(attempt + 1), 3000)
                 } else {
@@ -50,7 +46,7 @@ export default function PaymentCallbackScreen() {
     }
 
     useEffect(() => {
-        if (!isSuccess && !isFailure) poll()
+        if (!isFailure) poll()
         return () => { if (pollingTimer.current) clearTimeout(pollingTimer.current) }
     }, [])
 
@@ -80,6 +76,22 @@ export default function PaymentCallbackScreen() {
                         <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/(tabs)/bookings')} activeOpacity={0.85}>
                             <Ionicons name="calendar" size={18} color="#fff" />
                             <Text style={styles.primaryBtnText}>Ver mis turnos</Text>
+                        </TouchableOpacity>
+                    </>
+                )}
+
+                {phase === 'refunded' && (
+                    <>
+                        <View style={[styles.iconBg, { backgroundColor: '#FEF3C7' }]}>
+                            <Ionicons name="return-down-back-outline" size={52} color="#D97706" />
+                        </View>
+                        <Text style={styles.title}>Te devolvimos el pago</Text>
+                        <Text style={styles.subtitle}>
+                            El turno ya no estaba disponible cuando se acreditó el pago, así que te devolvimos el 100% por Mercado Pago. Puede demorar unos días hábiles en verse.
+                        </Text>
+                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/(tabs)/explorer')} activeOpacity={0.85}>
+                            <Ionicons name="search" size={18} color="#fff" />
+                            <Text style={styles.primaryBtnText}>Buscar otro turno</Text>
                         </TouchableOpacity>
                     </>
                 )}

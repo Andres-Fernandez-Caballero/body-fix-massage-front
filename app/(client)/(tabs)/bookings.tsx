@@ -13,9 +13,10 @@ import {
 import * as WebBrowser from 'expo-web-browser'
 import * as ExpoLinking from 'expo-linking'
 import { parsePaymentReturn } from '@/lib/payment-return'
+import { nextPollStep } from '@/lib/payment-result'
 import { Colors } from "@/constants/Colors"
 import BookingCard from "@/components/BookingCard"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useFocusEffect, useRouter } from "expo-router"
 import { useBookings } from "@/hooks/use-bookings"
 import { usePayments } from "@/hooks/use-payments"
@@ -149,6 +150,14 @@ function BookingDetailModal({
     }
   }
 
+  // Fase 4 (revisión #10): al cerrar el detalle se corta el polling, para que una
+  // respuesta tardía no cierre el modal de otro turno ni toque un componente desmontado.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false; stopPolling() }
+  }, [])
+
   const stopPolling = () => {
     if (pollingTimer.current) { clearTimeout(pollingTimer.current); pollingTimer.current = null }
   }
@@ -158,10 +167,16 @@ function BookingDetailModal({
     setPayPhase('polling')
     getBookingPaymentStatus(bookingId)
       .then(result => {
-        if (result.payment_status === 'approved') {
+        if (!mounted.current) return
+        const step = nextPollStep(result)
+        if (step === 'success') {
           stopPolling()
           onPaymentSuccess()
-        } else if (result.payment_status === 'rejected') {
+        } else if (step === 'refunded') {
+          stopPolling()
+          setPayPhase('idle')
+          setPayError('El turno ya no estaba disponible: te devolvimos el 100% del pago por Mercado Pago.')
+        } else if (step === 'failure') {
           stopPolling()
           setPayPhase('idle')
           setPayError('El pago fue rechazado. No se realizó ningún cobro.')
@@ -173,6 +188,7 @@ function BookingDetailModal({
         }
       })
       .catch(() => {
+        if (!mounted.current) return
         if (attempt < MAX) {
           pollingTimer.current = setTimeout(() => startPolling(bookingId, attempt + 1), 3000)
         } else {
@@ -200,10 +216,8 @@ function BookingDetailModal({
 
       if (result.type === 'success') {
         const status = parsePaymentReturn(result.url)?.status
-        if (status === 'success') {
-          stopPolling()
-          onPaymentSuccess()
-        } else if (status === 'failure') {
+        // "success" en la URL no alcanza (Fase 4): se confirma con el backend.
+        if (status === 'failure') {
           setPayPhase('idle')
           setPayError('El pago fue rechazado. No se realizó ningún cobro.')
         } else {

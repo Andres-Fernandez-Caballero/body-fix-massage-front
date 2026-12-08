@@ -57,10 +57,8 @@ export const createLocalBooking = async (
     return res.data as CreateBookingResponse;
 };
 
-export interface BookingPaymentStatusResponse {
-    state: string;
-    payment_status: 'approved' | 'rejected' | 'pending';
-}
+export type { PaymentStatusResult as BookingPaymentStatusResponse } from '@/lib/payment-result';
+import type { PaymentStatusResult as BookingPaymentStatusResponse } from '@/lib/payment-result';
 
 /**
  * Consulta el estado de pago de una reserva en pending_payment.
