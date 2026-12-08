@@ -64,6 +64,9 @@ export default function PaymentCallbackScreen() {
                         <Text style={styles.subtitle}>
                             Estamos consultando el estado con Mercado Pago. Esto puede tardar unos segundos.
                         </Text>
+                        <TouchableOpacity style={styles.secondaryBtn} onPress={() => router.replace('/(client)/(tabs)/bookings')} activeOpacity={0.7}>
+                            <Text style={styles.secondaryBtnText}>Ir a mis turnos</Text>
+                        </TouchableOpacity>
                     </>
                 )}
 
@@ -116,6 +119,16 @@ export default function PaymentCallbackScreen() {
 }
 
 const styles = StyleSheet.create({
+    secondaryBtn: {
+        marginTop: 20,
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+    },
+    secondaryBtnText: {
+        color: Colors.light.primary,
+        fontSize: 15,
+        fontWeight: '600',
+    },
     container: {
         flex: 1,
         backgroundColor: Colors.light.background,
