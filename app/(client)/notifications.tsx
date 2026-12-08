@@ -117,7 +117,7 @@ export default function NotificationsScreen() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.navigate("/(client)/profile")}
+          onPress={() => router.navigate("/(client)/(tabs)/profile")}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={20} color={Colors.light.primary} />

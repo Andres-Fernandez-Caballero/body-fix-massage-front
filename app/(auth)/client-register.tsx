@@ -90,7 +90,7 @@ export default function ClientRegisterScreen() {
 
     const outcome = await register(result.data)
     if (outcome === "authenticated") {
-      router.replace("/(client)/explorer")
+      router.replace("/(client)/(tabs)/explorer")
     } else {
       toast({
         title:       "Error al registrarse",

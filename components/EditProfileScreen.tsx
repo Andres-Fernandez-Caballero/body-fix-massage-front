@@ -45,6 +45,8 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
   const router = useRouter()
   const { user, updateProfile, uploadProfilePhoto, errors: authErrors } = useAuth()
   const { toast } = useToast()
+  // La pantalla la usan cliente y masajista: volver al perfil de cada uno.
+  const profileRoute = user?.role === "massage_therapist" ? "/(therapist)/(tabs)/profile" : "/(client)/(tabs)/profile"
 
   const [name,                  setName]                  = useState(user?.name ?? "")
   const [email,                 setEmail]                 = useState(user?.email ?? "")
@@ -157,7 +159,7 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
         description: "Tus datos fueron guardados correctamente.",
         variant: "success",
       })
-      router.navigate("/(client)/profile")
+      router.navigate(profileRoute)
     } else {
       // authErrors[0] contiene el mensaje de error del backend (ej: "La contraseña actual es incorrecta.")
       const description = authErrors[0] ?? "No se pudo actualizar el perfil. Intentá de nuevo."
@@ -169,7 +171,7 @@ export function EditProfileScreen({ accentColor, accentLightColor }: EditProfile
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <ScrollView contentContainerStyle={styles.scrollContent} bounces={false} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <TouchableOpacity style={[styles.backButton, { backgroundColor: accentLightColor }]} onPress={() => router.navigate("/(client)/profile")}>
+          <TouchableOpacity style={[styles.backButton, { backgroundColor: accentLightColor }]} onPress={() => router.navigate(profileRoute)}>
             <Ionicons name="arrow-back" size={20} color={accentColor} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Editar perfil</Text>

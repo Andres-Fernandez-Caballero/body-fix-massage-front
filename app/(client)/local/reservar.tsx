@@ -495,7 +495,7 @@ export default function ReservarScreen() {
 
                                 <TouchableOpacity
                                     style={styles.resultPrimaryBtn}
-                                    onPress={() => router.replace('/(client)/bookings')}
+                                    onPress={() => router.replace('/(client)/(tabs)/bookings')}
                                     activeOpacity={0.85}
                                 >
                                     <Ionicons name="calendar" size={18} color="#fff" />

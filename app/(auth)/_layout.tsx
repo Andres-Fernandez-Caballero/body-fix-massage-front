@@ -7,7 +7,7 @@ export default function AuthLayout() {
 
   if (authState === "authenticated") {
     
-    return <Redirect href={user?.role === "massage_therapist" ? "(therapist)/dashboard" : "(client)/explorer"} />
+    return <Redirect href={user?.role === "massage_therapist" ? "/(therapist)/(tabs)/dashboard" : "/(client)/(tabs)/explorer"} />
   }
 
   return (

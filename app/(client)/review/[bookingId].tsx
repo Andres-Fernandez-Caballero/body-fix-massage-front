@@ -93,7 +93,7 @@ export default function ReviewScreen() {
         </View>
         <Text style={styles.successTitle}>¡Gracias por tu calificación!</Text>
         <Text style={styles.successText}>Tu opinión nos ayuda a mejorar el servicio.</Text>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.replace("/(client)/bookings")} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.replace("/(client)/(tabs)/bookings")} activeOpacity={0.85}>
           <Text style={styles.backBtnText}>Ver mis turnos</Text>
         </TouchableOpacity>
       </View>
@@ -108,7 +108,7 @@ export default function ReviewScreen() {
         </View>
         <Text style={styles.successTitle}>No podés calificar este turno</Text>
         <Text style={styles.successText}>{blockedMessage}</Text>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.replace("/(client)/bookings")} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.replace("/(client)/(tabs)/bookings")} activeOpacity={0.85}>
           <Text style={styles.backBtnText}>Ver mis turnos</Text>
         </TouchableOpacity>
       </View>

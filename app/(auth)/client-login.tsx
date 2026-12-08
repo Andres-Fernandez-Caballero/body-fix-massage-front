@@ -64,8 +64,8 @@ export default function ClientLoginScreen() {
         })
         logout()
       }
-      else if (currentUser?.role === 'massage_therapist') return router.replace("/(therapist)/dashboard")
-      else if (currentUser?.role === 'client') return router.replace("/(client)/explorer")
+      else if (currentUser?.role === 'massage_therapist') return router.replace("/(therapist)/(tabs)/dashboard")
+      else if (currentUser?.role === 'client') return router.replace("/(client)/(tabs)/explorer")
     }
     else if (loginResult === 'unauthorized') toast({
       title: "Credenciales incorrectas",

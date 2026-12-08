@@ -8,12 +8,12 @@ import {
   Dimensions,
   Platform,
 } from "react-native"
-import { useRouter } from "expo-router"
+import { useFocusEffect, useRouter } from "expo-router"
 import { LinearGradient } from "expo-linear-gradient"
 import { Colors } from "@/constants/Colors"
 import { useAuth } from "@/hooks/use-auth"
 import { useNotifications } from "@/hooks/use-notifications"
-import { useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { secureGet } from "@/lib/store"
 import { Ionicons } from "@expo/vector-icons"
 import Constants from "expo-constants"
@@ -73,19 +73,23 @@ export default function WelcomeScreen() {
   /* ===========================
   Auth redirect
   =========================== */
-  useEffect(() => {
-    if (authState === "authenticated") {
+  // Solo mientras esta pantalla está enfocada: el Stack raíz la deja montada
+  // debajo de las pestañas y, si redirigiera desde atrás, sacaría al usuario
+  // de la pantalla en la que está (p. ej. el detalle de un local).
+  useFocusEffect(
+    useCallback(() => {
+      if (authState !== "authenticated") return
       if (user?.state?.isActive === false) {
         router.replace("/account-inactive")
         return
       }
       router.replace(
         user?.role === "massage_therapist"
-        ? "(therapist)/dashboard"
-        : "(client)/explorer"
+        ? "/(therapist)/(tabs)/dashboard"
+        : "/(client)/(tabs)/explorer"
       )
-    }
-  }, [authState, user?.role, user?.state?.isActive])
+    }, [authState, user?.role, user?.state?.isActive])
+  )
 
   return (
     <View style={styles.container}>

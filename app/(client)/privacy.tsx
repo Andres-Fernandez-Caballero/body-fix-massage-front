@@ -45,7 +45,7 @@ export default function PrivacyScreen() {
     <View style={styles.container}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.navigate("/(client)/profile")}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.navigate("/(client)/(tabs)/profile")}>
           <Ionicons name="arrow-back" size={20} color={Colors.light.primary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Política de Privacidad</Text>

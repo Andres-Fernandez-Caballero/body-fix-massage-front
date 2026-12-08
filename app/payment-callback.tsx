@@ -74,7 +74,7 @@ export default function PaymentCallbackScreen() {
                         </View>
                         <Text style={styles.title}>¡Turno Reservado!</Text>
                         <Text style={styles.subtitle}>Tu pago fue aprobado y tu turno quedó confirmado.</Text>
-                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/bookings')} activeOpacity={0.85}>
+                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/(tabs)/bookings')} activeOpacity={0.85}>
                             <Ionicons name="calendar" size={18} color="#fff" />
                             <Text style={styles.primaryBtnText}>Ver mis turnos</Text>
                         </TouchableOpacity>
@@ -88,7 +88,7 @@ export default function PaymentCallbackScreen() {
                         </View>
                         <Text style={styles.title}>Pago rechazado</Text>
                         <Text style={styles.subtitle}>El pago fue rechazado. No se realizó ningún cobro.</Text>
-                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/explorer')} activeOpacity={0.85}>
+                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/(tabs)/explorer')} activeOpacity={0.85}>
                             <Ionicons name="refresh-outline" size={18} color="#fff" />
                             <Text style={styles.primaryBtnText}>Volver al inicio</Text>
                         </TouchableOpacity>
@@ -104,7 +104,7 @@ export default function PaymentCallbackScreen() {
                         <Text style={styles.subtitle}>
                             Revisá el estado de tu reserva en "Mis turnos". Si el pago fue procesado, aparecerá actualizado en breve.
                         </Text>
-                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/bookings')} activeOpacity={0.85}>
+                        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace('/(client)/(tabs)/bookings')} activeOpacity={0.85}>
                             <Ionicons name="calendar" size={18} color="#fff" />
                             <Text style={styles.primaryBtnText}>Ver mis turnos</Text>
                         </TouchableOpacity>

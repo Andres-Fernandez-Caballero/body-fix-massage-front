@@ -60,8 +60,8 @@ export default function TherapistLoginScreen() {
       logout()
       }
 
-      else if (currentUser?.role === 'massage_therapist') return router.replace("/(therapist)/dashboard")
-      else if (currentUser?.role === 'client') return router.replace("/(client)/explorer")
+      else if (currentUser?.role === 'massage_therapist') return router.replace("/(therapist)/(tabs)/dashboard")
+      else if (currentUser?.role === 'client') return router.replace("/(client)/(tabs)/explorer")
       else toast({
         title: "Error de validacion",
         description: "No se pudo iniciar sesión",
@@ -152,10 +152,8 @@ export default function TherapistLoginScreen() {
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Want to join BodyFix? </Text>
-            <TouchableOpacity onPress={() => router.push("/(auth)/therapist-register" as any)}>
-              <Text style={styles.footerLink}>Apply Now</Text>
-            </TouchableOpacity>
+            {/* Los masajistas los da de alta su local desde el panel web (no hay registro en la app). */}
+            <Text style={styles.footerText}>¿Sos masajista? Pedile a tu local que te dé de alta.</Text>
           </View>
         </View>
       </ScrollView>

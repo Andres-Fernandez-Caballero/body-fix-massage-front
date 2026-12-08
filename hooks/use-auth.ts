@@ -16,6 +16,7 @@ export function useAuth() {
   const setToken = useAuthStore((s) => s.setToken);
   const clearUser = useAuthStore((s) => s.clearUser);
   const setAuthState = useAuthStore((s) => s.setAuthState);
+  const setHydrated = useAuthStore((s) => s.setHydrated);
 
   // 🔹 Hydration inicial
   useEffect(() => {
@@ -31,6 +32,7 @@ export function useAuth() {
       } else {
         setAuthState("unauthorized");
       }
+      setHydrated();
     })();
   }, []);
 
