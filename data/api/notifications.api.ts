@@ -26,6 +26,12 @@ export const NotificationApi = {
             await axiosInstance.post('/api/v1/notifications/register-token', payload);
             console.log("Notification token registered successfully with backend");
         } catch (error: any) {
+            // 401: la sesión guardada ya no vale (p. ej. se reinició la base). El interceptor de
+            // axios cierra la sesión y lleva al login; no hace falta la pantalla roja de error.
+            if (error.response?.status === 401) {
+                console.warn("NotificationApi.registerWebPushSubscription: sesión vencida, se registra el token al volver a entrar.");
+                return;
+            }
             console.error("Error in NotificationApi.registerWebPushSubscription:", error.response?.data || error.message);
             throw error;
         }
@@ -38,6 +44,12 @@ export const NotificationApi = {
             });
             console.log("Native notification token registered successfully with backend");
         } catch (error: any) {
+            // 401: la sesión guardada ya no vale (p. ej. se reinició la base). El interceptor de
+            // axios cierra la sesión y lleva al login; no hace falta la pantalla roja de error.
+            if (error.response?.status === 401) {
+                console.warn("NotificationApi.registerNativeToken: sesión vencida, se registra el token al volver a entrar.");
+                return;
+            }
             console.error("Error in NotificationApi.registerNativeToken:", error.response?.data || error.message);
             throw error;
         }
