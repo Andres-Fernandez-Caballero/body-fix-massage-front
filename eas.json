@@ -24,6 +24,12 @@
         "simulator": true
       },
       "environment": "development"
+    },
+    "tesis": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://bodyfixtesis.com"
+      }
     }
   },
   "submit": {
