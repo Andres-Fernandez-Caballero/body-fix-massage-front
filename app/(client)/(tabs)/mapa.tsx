@@ -19,6 +19,7 @@ import Constants from "expo-constants"
 import { Colors } from "@/constants/Colors"
 import { useLocals } from "@/hooks/use-locals"
 import type { Local } from "@/contracts/models/local.interface"
+import { direccionConPiso } from "@/lib/local-address"
 
 // ─── API key from app.json ──────────────────────────────────────────────────
 const iosConfig = Constants.expoConfig?.ios?.config as { googleMapsApiKey?: string } | undefined
@@ -474,7 +475,7 @@ function LocalCard({ local, onVerLocal }: { local: Local; onVerLocal: () => void
             {local.direccion && (
                 <View style={cardStyles.row}>
                     <Ionicons name="map-outline" size={13} color={Colors.light.icon} />
-                    <Text style={cardStyles.meta}>{local.direccion}</Text>
+                    <Text style={cardStyles.meta}>{direccionConPiso(local)}</Text>
                 </View>
             )}
 

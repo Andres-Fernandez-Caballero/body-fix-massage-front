@@ -2,6 +2,7 @@ export interface Local {
     id: number;
     nombre: string;
     direccion: string;
+    piso?: string | null;
     telefono: string | null;
     email: string;
     descripcion: string | null;

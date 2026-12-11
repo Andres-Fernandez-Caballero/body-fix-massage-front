@@ -8,6 +8,7 @@ import { useLocals } from "@/hooks/use-locals"
 import { useAuth } from "@/hooks/use-auth"
 import * as Location from "expo-location"
 import { Local } from "@/contracts/models/local.interface"
+import { direccionConPiso } from "@/lib/local-address"
 
 // ── Haversine distance in km ────────────────────────────────────────────────
 function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -333,7 +334,7 @@ function LocalCard({
                 <View style={styles.infoRow}>
                     <Ionicons name="location-outline" size={13} color={Colors.light.icon} />
                     <Text style={styles.infoText}>
-                        {[local.direccion, local.localidad].filter(Boolean).join(" · ")}
+                        {[direccionConPiso(local), local.localidad].filter(Boolean).join(" · ")}
                     </Text>
                 </View>
 

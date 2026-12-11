@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { useLocals } from "@/hooks/use-locals"
 import { useLocalBooking } from "@/hooks/use-locals"
 import type { Local } from "@/contracts/models/local.interface"
+import { direccionConPiso } from "@/lib/local-address"
 
 export default function LocalDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>()
@@ -90,7 +91,7 @@ export default function LocalDetailScreen() {
 
                     <View style={styles.infoRow}>
                         <Ionicons name="location-outline" size={15} color={Colors.light.icon} />
-                        <Text style={styles.infoText}>{local.direccion}{local.localidad ? ` · ${local.localidad}` : ''}</Text>
+                        <Text style={styles.infoText}>{direccionConPiso(local)}{local.localidad ? ` · ${local.localidad}` : ''}</Text>
                     </View>
 
                     {/* Botón Ver en mapa */}
