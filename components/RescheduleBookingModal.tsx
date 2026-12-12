@@ -25,6 +25,7 @@ export function toLocalDateTime(date: string, time: string): Date {
 
 // La lógica de R4 (una sola vez, hasta 15 minutos después del inicio) vive en lib/booking-reschedule.
 export { canRescheduleBooking, getRescheduleBlockedMessage } from "@/lib/booking-reschedule"
+import { describeRescheduleLimit } from "@/lib/booking-reschedule"
 
 const formatDay = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("es-AR", {
@@ -143,11 +144,7 @@ export default function RescheduleBookingModal({
           {maxAt && (
             <View style={styles.infoBox}>
               <Ionicons name="information-circle-outline" size={16} color={Colors.light.primary} />
-              <Text style={styles.infoText}>
-                Podés mover el turno hasta el{" "}
-                {maxAt.toLocaleString("es-AR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
-                {" "}(24hs después del horario original).
-              </Text>
+              <Text style={styles.infoText}>{describeRescheduleLimit(maxAt)}</Text>
             </View>
           )}
 

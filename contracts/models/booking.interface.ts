@@ -48,7 +48,7 @@ export interface Booking {
     /** Fecha/hora con la que se creó el turno; no cambia al reprogramar. */
     originalDate?: string | null;
     originalStartTime?: string | null;
-    /** ISO 8601 (UTC). Límite máximo al reprogramar (original + 24hs), calculado por el backend. */
+    /** ISO 8601 (UTC). Límite máximo al reprogramar (original + 14 días), calculado por el backend. */
     maxRescheduleAt?: string | null;
     /** Calculado por el backend: si hoy se puede reprogramar este turno (R4). */
     canReschedule?: boolean;

@@ -44,3 +44,19 @@ export function getRescheduleBlockedMessage(booking: Booking, now: Date = new Da
       return "Solo se pueden reprogramar turnos confirmados y pagos."
   }
 }
+
+/** R4 (12/12/2026): la nueva fecha puede quedar hasta 14 días después de la original (lo valida el backend). */
+export const RESCHEDULE_MAX_DAYS_AFTER_ORIGINAL = 14
+
+/** Texto con el tope para mover el turno (`maxRescheduleAt` del backend), en hora de Argentina. */
+export function describeRescheduleLimit(maxAt: Date): string {
+  const fecha = maxAt.toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+  return `Podés mover el turno hasta el ${fecha} (${RESCHEDULE_MAX_DAYS_AFTER_ORIGINAL} días después del horario original).`
+}

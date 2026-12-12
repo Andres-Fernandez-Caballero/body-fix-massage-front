@@ -2,6 +2,7 @@ import { Booking } from "@/contracts/models/booking.interface"
 import {
   canRescheduleBooking,
   getRescheduleBlockedMessage,
+  describeRescheduleLimit,
   getRescheduleBlockedReason,
 } from "./booking-reschedule"
 
@@ -84,5 +85,14 @@ describe("R4: reprogramación de turnos", () => {
       const booking: Booking = { ...baseBooking, state: { ...baseBooking.state, name: "pending_payment" } }
       expect(getRescheduleBlockedReason(booking, at("2026-12-08T10:00:00"))).toBe("estado")
     })
+  })
+})
+
+describe("R4: tope de la nueva fecha (14 días después de la original)", () => {
+  it("explica hasta cuándo se puede mover el turno, en hora de Argentina", () => {
+    // 24/12 10:00 en Argentina = 13:00 UTC (los tests corren con el reloj en UTC)
+    expect(describeRescheduleLimit(new Date("2026-12-24T13:00:00Z"))).toBe(
+      "Podés mover el turno hasta el jueves, 24 de diciembre, 10:00 (14 días después del horario original).",
+    )
   })
 })
