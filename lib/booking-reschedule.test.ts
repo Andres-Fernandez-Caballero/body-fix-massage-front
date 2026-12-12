@@ -28,7 +28,8 @@ const baseBooking: Booking = {
 }
 
 // Hora local del dispositivo, igual que como la app interpreta date + startTime.
-const at = (iso: string) => new Date(iso)
+// "Ahora" en hora de Argentina, como los turnos
+const at = (iso: string) => new Date(`${iso}-03:00`)
 
 describe("R4: reprogramación de turnos", () => {
   describe("cuando el backend manda canReschedule", () => {

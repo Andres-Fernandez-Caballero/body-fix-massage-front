@@ -1,0 +1,35 @@
+// El turno se guarda en hora de Argentina (como el backend). Jest corre en UTC
+// (jest.global-setup.js), como el emulador de Android: no tiene que cambiar el resultado.
+
+import { Booking } from "@/contracts/models/booking.interface"
+import { argentinaDateTime } from "./argentina-time"
+import { hasBookingStarted } from "./booking-cancellation"
+import { getRescheduleBlockedReason } from "./booking-reschedule"
+
+const booking = (date: string, startTime: string): Booking => ({
+  id: 1, therapistId: 1, announcementId: null, localId: 1, especialidadId: 1,
+  date, startTime, endTime: startTime, price: 100, notes: null,
+  state: { name: "confirmed", label: "Confirmado", description: "" },
+  hasReview: false, reviewLocalScore: null, localName: null, localDireccion: null,
+  localLocalidad: null, especialidadNombre: null, therapistName: null,
+  remainingReschedules: 1,
+})
+
+// 15:56 en Argentina = 18:56 UTC
+const ahora = new Date("2026-12-12T18:56:00Z")
+
+describe("hora de Argentina sin importar la zona del teléfono", () => {
+  it("interpreta fecha y hora del turno en Argentina (UTC-3)", () => {
+    expect(argentinaDateTime("2026-12-12", "16:00:00").toISOString()).toBe("2026-12-12T19:00:00.000Z")
+  })
+
+  it("CU007: un turno de hoy a las 16 no empezó a las 15:56 de Argentina (se puede cancelar)", () => {
+    expect(hasBookingStarted(booking("2026-12-12", "16:00:00"), ahora)).toBe(false)
+    expect(hasBookingStarted(booking("2026-12-12", "15:00:00"), ahora)).toBe(true)
+  })
+
+  it("R4: faltando 24 h justas en Argentina todavía se puede reprogramar", () => {
+    expect(getRescheduleBlockedReason(booking("2026-12-13", "16:00:00"), ahora)).toBeNull()
+    expect(getRescheduleBlockedReason(booking("2026-12-13", "15:00:00"), ahora)).toBe("menos_de_24hs")
+  })
+})

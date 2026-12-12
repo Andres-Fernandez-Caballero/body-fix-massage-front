@@ -1,4 +1,5 @@
 import { Booking } from "@/contracts/models/booking.interface"
+import { argentinaDateTime } from "./argentina-time"
 
 const CANCELLED_BY_LABEL = {
   client: "Vos",
@@ -12,8 +13,8 @@ const CANCELLED_BY_LABEL = {
  * El backend lo valida igual; esto solo oculta el botón.
  */
 export function hasBookingStarted(booking: Booking, now: Date = new Date()): boolean {
-  // Hora local del dispositivo, igual que toLocalDateTime() de RescheduleBookingModal.
-  const start = new Date(`${booking.date}T${booking.startTime.slice(0, 5)}:00`)
+  // Hora de Argentina, sin importar la zona del teléfono.
+  const start = argentinaDateTime(booking.date, booking.startTime)
   return start.getTime() <= now.getTime()
 }
 

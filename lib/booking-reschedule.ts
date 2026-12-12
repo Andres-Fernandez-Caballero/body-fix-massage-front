@@ -1,4 +1,5 @@
 import { Booking, RescheduleBlockedReason } from "@/contracts/models/booking.interface"
+import { argentinaDateTime } from "./argentina-time"
 
 /** R4: anticipación mínima para reprogramar un turno. */
 export const RESCHEDULE_MIN_HOURS_BEFORE = 24
@@ -20,7 +21,7 @@ export function getRescheduleBlockedReason(
   if (booking.state.name !== "confirmed") return "estado"
   if ((booking.remainingReschedules ?? 0) <= 0) return "sin_reprogramaciones"
 
-  const start = new Date(`${booking.date}T${booking.startTime.slice(0, 5)}:00`)
+  const start = argentinaDateTime(booking.date, booking.startTime)
   if (start.getTime() - now.getTime() < RESCHEDULE_MIN_HOURS_BEFORE * HOUR_MS) return "menos_de_24hs"
 
   return null

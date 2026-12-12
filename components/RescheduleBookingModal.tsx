@@ -14,12 +14,13 @@ import { Booking } from "@/contracts/models/booking.interface"
 import { LocalAvailabilityDay, LocalSlot } from "@/contracts/models/local.interface"
 import { getLocalSlots } from "@/data/api/locals.api"
 import { useBookings } from "@/hooks/use-bookings"
+import { argentinaDateTime } from "@/lib/argentina-time"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Fecha/hora local del dispositivo a partir de "YYYY-MM-DD" + "HH:mm[:ss]". */
+/** Fecha/hora del turno (hora de Argentina) a partir de "YYYY-MM-DD" + "HH:mm[:ss]". */
 export function toLocalDateTime(date: string, time: string): Date {
-  return new Date(`${date}T${time.slice(0, 5)}:00`)
+  return argentinaDateTime(date, time)
 }
 
 // La lógica de R4 (una sola vez, con 24 hs o más) vive en lib/booking-reschedule.

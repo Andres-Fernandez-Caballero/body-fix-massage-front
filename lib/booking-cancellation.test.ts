@@ -30,12 +30,12 @@ const cancelled = (overrides: Partial<Booking> = {}): Booking => ({
 
 describe("hasBookingStarted (CU007: no se cancela un turno que ya pasó)", () => {
   it("es false antes de la hora del turno", () => {
-    expect(hasBookingStarted(baseBooking, new Date("2026-12-10T09:59:00"))).toBe(false)
+    expect(hasBookingStarted(baseBooking, new Date("2026-12-10T09:59:00-03:00"))).toBe(false)
   })
 
   it("es true justo a la hora del turno y después", () => {
-    expect(hasBookingStarted(baseBooking, new Date("2026-12-10T10:00:00"))).toBe(true)
-    expect(hasBookingStarted(baseBooking, new Date("2026-12-11T08:00:00"))).toBe(true)
+    expect(hasBookingStarted(baseBooking, new Date("2026-12-10T10:00:00-03:00"))).toBe(true)
+    expect(hasBookingStarted(baseBooking, new Date("2026-12-11T08:00:00-03:00"))).toBe(true)
   })
 })
 
