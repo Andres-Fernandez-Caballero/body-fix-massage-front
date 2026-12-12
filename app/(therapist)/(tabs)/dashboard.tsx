@@ -18,6 +18,7 @@ import { argentinaToday } from "@/lib/argentina-time"
 /** Inicio: campanita, turnos para finalizar y próximos turnos confirmados. */
 export default function TherapistDashboardScreen() {
   const insets = useSafeAreaInsets()
+  const reportError = useTherapistStore((s) => s.reportError)
   const { showNotifications, onOpen, onClose, unreadCount } = useNotificationState()
   const me = useTherapistStore((s) => s.me)
   const [bookings, setBookings] = useState<TherapistBooking[]>([])
@@ -29,14 +30,16 @@ export default function TherapistDashboardScreen() {
     try {
       const res = await therapistApi.bookings({ state: "confirmed", from: argentinaToday() })
       setBookings(res.data.data)
-    } catch {
+    } catch (e) {
+      reportError(e)
       setBookings([])
     } finally {
       setLoading(false)
     }
   }, [])
 
-  useFocusEffect(useCallback(() => { load() }, [load]))
+  const refreshMe = useTherapistStore((s) => s.refresh)
+  useFocusEffect(useCallback(() => { load(); refreshMe() }, [load, refreshMe]))
 
   const toComplete = bookings.filter((b) => b.canComplete)
   const upcoming = upcomingBookings(bookings).slice(0, 5)

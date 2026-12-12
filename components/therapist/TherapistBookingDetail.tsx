@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { Colors } from "@/constants/Colors"
 import { TherapistBooking } from "@/contracts/models/therapist.interface"
 import { therapistApi, therapistApiMessage } from "@/data/api/therapist.api"
+import { useTherapistStore } from "@/data/store/therapist.storage"
 import { cancelWarning, formatPrice, validateCancelReason } from "@/lib/therapist-bookings"
 import { formatShortDate, StateBadge } from "./TherapistBookingRow"
 
@@ -20,6 +21,7 @@ export function TherapistBookingDetail({ booking, onClose, onChanged }: Props) {
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const reportError = useTherapistStore((s) => s.reportError)
 
   useEffect(() => {
     setMode("detail")
@@ -46,6 +48,7 @@ export function TherapistBookingDetail({ booking, onClose, onChanged }: Props) {
             const res = await therapistApi.complete(booking.id)
             finish(res.data.message ?? "Turno finalizado")
           } catch (e) {
+            reportError(e)
             Alert.alert("No se pudo finalizar", therapistApiMessage(e, "Probá de nuevo en un rato."))
           } finally {
             setBusy(false)
@@ -67,6 +70,7 @@ export function TherapistBookingDetail({ booking, onClose, onChanged }: Props) {
       const res = await therapistApi.cancel(booking.id, reason)
       finish(res.data.message ?? "Turno cancelado")
     } catch (e) {
+      reportError(e)
       setError(therapistApiMessage(e, "No se pudo cancelar el turno."))
     } finally {
       setBusy(false)

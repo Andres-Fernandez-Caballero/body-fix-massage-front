@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from "react-native"
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, AppState } from "react-native"
 import { Redirect, Stack, useRouter } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -27,6 +27,15 @@ export default function TherapistLayout() {
   useEffect(() => {
     if (decision === "allow") refresh()
   }, [decision, user?.id])
+
+  // Lo que se cambie desde el portal (foto, contraseña temporal, local suspendido) se ve al volver a la app.
+  useEffect(() => {
+    if (decision !== "allow") return
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh()
+    })
+    return () => sub.remove()
+  }, [decision])
 
   if (decision === "wait") return null
   if (decision === "redirect") return <Redirect href="/" />

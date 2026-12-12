@@ -1,6 +1,6 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert } from "react-native"
-import { useRouter } from "expo-router"
+import { useFocusEffect, useRouter } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import * as ImagePicker from "expo-image-picker"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -16,6 +16,9 @@ export default function TherapistProfileScreen() {
   const { logout } = useAuth()
   const { me, refresh, clear } = useTherapistStore()
   const [uploading, setUploading] = useState(false)
+
+  // Si cambió la foto desde el portal, se ve al entrar acá.
+  useFocusEffect(useCallback(() => { refresh() }, [refresh]))
 
   const pickPhoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()

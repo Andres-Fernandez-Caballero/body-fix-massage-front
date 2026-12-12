@@ -1,5 +1,6 @@
 import {
   STATE_FILTERS,
+  isAccessBlockedError,
   cancelWarning,
   formatDayLabel,
   formatPrice,
@@ -127,5 +128,18 @@ describe("Contraseña del masajista (Mi perfil y contraseña temporal)", () => {
   it("CU024: la nueva tiene que ser distinta de la temporal", () => {
     expect(validatePasswordChange({ current: "temporal-1", password: "temporal-1", confirmation: "temporal-1", mustChange: true }))
       .toBe("La nueva contraseña tiene que ser distinta de la temporal.")
+  })
+})
+
+describe("isAccessBlockedError", () => {
+  it("detecta cuando el portal bloquea al masajista (contraseña temporal o local suspendido)", () => {
+    expect(isAccessBlockedError({ response: { status: 403, data: { reason: "cambio_de_contrasena" } } })).toBe(true)
+    expect(isAccessBlockedError({ response: { status: 403, data: { reason: "local_suspendido" } } })).toBe(true)
+  })
+  it("no confunde otros errores", () => {
+    expect(isAccessBlockedError({ response: { status: 403, data: {} } })).toBe(false)
+    expect(isAccessBlockedError({ response: { status: 422, data: { reason: "local_suspendido" } } })).toBe(false)
+    expect(isAccessBlockedError(new Error("network"))).toBe(false)
+    expect(isAccessBlockedError(undefined)).toBe(false)
   })
 })

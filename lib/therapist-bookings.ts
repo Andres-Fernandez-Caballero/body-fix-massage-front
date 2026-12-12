@@ -101,3 +101,9 @@ export function upcomingBookings(bookings: TherapistBooking[], now: Date = new D
     .filter((b) => b.state.name === "confirmed" && argentinaDateTime(b.date, b.startTime).getTime() > now.getTime())
     .sort((a, b) => argentinaDateTime(a.date, a.startTime).getTime() - argentinaDateTime(b.date, b.startTime).getTime())
 }
+
+/** El backend bloquea al masajista (contraseña temporal, CU024, o local suspendido): hay que recargar su perfil. */
+export function isAccessBlockedError(error: any): boolean {
+  const res = error?.response
+  return res?.status === 403 && ["cambio_de_contrasena", "local_suspendido"].includes(res?.data?.reason)
+}

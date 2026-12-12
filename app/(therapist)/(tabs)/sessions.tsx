@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Colors } from "@/constants/Colors"
 import { therapistApi } from "@/data/api/therapist.api"
+import { useTherapistStore } from "@/data/store/therapist.storage"
 import { TherapistBooking, TherapistBookingState } from "@/contracts/models/therapist.interface"
 import { TherapistBookingRow } from "@/components/therapist/TherapistBookingRow"
 import { TherapistBookingDetail } from "@/components/therapist/TherapistBookingDetail"
@@ -13,6 +14,7 @@ import { STATE_FILTERS } from "@/lib/therapist-bookings"
 /** Mis turnos: búsqueda por cliente, filtro por estado y detalle con Finalizar / Cancelar (como el portal). */
 export default function TherapistSessionsScreen() {
   const insets = useSafeAreaInsets()
+  const reportError = useTherapistStore((s) => s.reportError)
   const [state, setState] = useState<TherapistBookingState | null>(null)
   const [search, setSearch] = useState("")
   const [query, setQuery] = useState("")
@@ -33,7 +35,8 @@ export default function TherapistSessionsScreen() {
     try {
       const res = await therapistApi.bookings({ state, search: query })
       setBookings(res.data.data)
-    } catch {
+    } catch (e) {
+      reportError(e)
       setError("No se pudieron cargar tus turnos.")
     } finally {
       setLoading(false)

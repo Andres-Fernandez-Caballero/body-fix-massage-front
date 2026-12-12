@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { TherapistMe } from "@/contracts/models/therapist.interface"
 import { therapistApi } from "@/data/api/therapist.api"
+import { isAccessBlockedError } from "@/lib/therapist-bookings"
 
 interface TherapistState {
     me: TherapistMe | null
@@ -9,9 +10,11 @@ interface TherapistState {
     /** Vuelve a pedir el perfil (p. ej. después de cambiar la contraseña temporal o la foto). */
     refresh: () => Promise<void>
     clear: () => void
+    /** Si el backend dice que está bloqueado (cambió la contraseña o se suspendió el local), recarga el perfil. */
+    reportError: (error: unknown) => void
 }
 
-export const useTherapistStore = create<TherapistState>((set) => ({
+export const useTherapistStore = create<TherapistState>((set, get) => ({
     me: null,
     loading: false,
     error: null,
@@ -25,4 +28,7 @@ export const useTherapistStore = create<TherapistState>((set) => ({
         }
     },
     clear: () => set({ me: null, error: null }),
+    reportError: (error) => {
+        if (isAccessBlockedError(error)) get().refresh()
+    },
 }))

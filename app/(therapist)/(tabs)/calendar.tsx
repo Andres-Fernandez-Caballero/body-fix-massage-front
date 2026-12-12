@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Colors } from "@/constants/Colors"
 import { therapistApi } from "@/data/api/therapist.api"
+import { useTherapistStore } from "@/data/store/therapist.storage"
 import { TherapistBooking } from "@/contracts/models/therapist.interface"
 import { TherapistBookingRow } from "@/components/therapist/TherapistBookingRow"
 import { TherapistBookingDetail } from "@/components/therapist/TherapistBookingDetail"
@@ -16,6 +17,7 @@ const DIAS_CORTOS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 /** Calendario: los turnos del mes con el color de su estado, como el calendario del portal. */
 export default function TherapistCalendarScreen() {
   const insets = useSafeAreaInsets()
+  const reportError = useTherapistStore((s) => s.reportError)
   const today = argentinaToday()
   const [year, setYear] = useState(Number(today.slice(0, 4)))
   const [month, setMonth] = useState(Number(today.slice(5, 7)))
@@ -29,7 +31,8 @@ export default function TherapistCalendarScreen() {
     try {
       const res = await therapistApi.bookings(monthRange(year, month))
       setBookings(res.data.data)
-    } catch {
+    } catch (e) {
+      reportError(e)
       setBookings([])
     } finally {
       setLoading(false)
