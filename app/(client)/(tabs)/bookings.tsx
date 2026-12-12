@@ -26,20 +26,8 @@ import { LayoutWithNotifications } from "@/components/LayoutWithNotifications"
 import { Ionicons } from "@expo/vector-icons"
 import { Booking } from "@/contracts/models/booking.interface"
 import { canReviewBooking, getReviewBlockedMessage, getReviewDeadlineMessage } from "@/lib/booking-review"
-import { getCancellationInfo, hasBookingStarted } from "@/lib/booking-cancellation"
-import RescheduleBookingModal, { canRescheduleBooking, getRescheduleBlockedMessage, toLocalDateTime } from "@/components/RescheduleBookingModal"
-
-/**
- * Estimación local del reembolso (el backend hace el cálculo real).
- * Solo aplica si el turno tiene un pago aprobado (estado `confirmed` con monto).
- */
-function getRefundEstimate(booking: Booking): { percent: 100 | 50; amount: number } | null {
-  const price = Number(booking.price ?? 0)
-  if (booking.state.name !== "confirmed" || price <= 0) return null
-  const hoursLeft = (toLocalDateTime(booking.date, booking.startTime).getTime() - Date.now()) / 3_600_000
-  const percent = hoursLeft >= 24 ? 100 : 50
-  return { percent, amount: Math.round((price * percent) / 100) }
-}
+import { getCancellationInfo, getRefundEstimate, hasBookingStarted } from "@/lib/booking-cancellation"
+import RescheduleBookingModal, { canRescheduleBooking, getRescheduleBlockedMessage } from "@/components/RescheduleBookingModal"
 
 const formatMoney = (n: number) => `$${n.toLocaleString("es-AR")}`
 
@@ -87,7 +75,7 @@ function BookingDetailModal({
     !hasBookingStarted(booking)
   // CU014 2A: motivo de la cancelación (si el turno está cancelado y lo tiene).
   const cancellationInfo = getCancellationInfo(booking)
-  // R4: una sola reprogramación y con 24 hs o más de anticipación (lo decide el backend).
+  // R4: una sola reprogramación, hasta 15 minutos después del inicio (lo decide el backend).
   const canReschedule = canRescheduleBooking(booking)
   const rescheduleBlockedMessage = getRescheduleBlockedMessage(booking)
   const showRescheduleInfo = booking.state.name === 'confirmed' && booking.remainingReschedules != null
@@ -462,9 +450,11 @@ function BookingDetailModal({
                   Reembolso del {refundEstimate.percent}% ({formatMoney(refundEstimate.amount)})
                 </Text>
                 <Text style={modalStyles.refundText}>
-                  {refundEstimate.percent === 100
+                  {refundEstimate.motivo === "con_anticipacion"
                     ? "Cancelás con 24hs o más de anticipación, así que te corresponde el total abonado."
-                    : "Faltan menos de 24hs para el turno, así que te corresponde la mitad de lo abonado."}
+                    : refundEstimate.motivo === "reprogramado"
+                      ? "Como ya reprogramaste este turno, te corresponde la mitad de lo abonado."
+                      : "Faltan menos de 24hs para el turno, así que te corresponde la mitad de lo abonado."}
                   {" "}El reembolso se hace automáticamente por Mercado Pago al medio con el que pagaste.
                 </Text>
               </View>

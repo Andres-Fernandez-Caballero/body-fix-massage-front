@@ -1,5 +1,5 @@
 import { Booking } from "@/contracts/models/booking.interface"
-import { getCancellationInfo, hasBookingStarted } from "./booking-cancellation"
+import { getCancellationInfo, getRefundEstimate, hasBookingStarted } from "./booking-cancellation"
 
 const baseBooking: Booking = {
   id: 1,
@@ -58,5 +58,34 @@ describe("getCancellationInfo (CU014 2A: motivo de la cancelación)", () => {
   it("no inventa quién canceló si el backend no lo manda", () => {
     expect(getCancellationInfo(cancelled({ cancellationReason: "Cierre del local." })))
       .toEqual({ reason: "Cierre del local.", cancelledByLabel: null })
+  })
+})
+
+describe("getRefundEstimate (R2/R3/R4: reembolso al cancelar)", () => {
+  const confirmado: Booking = { ...baseBooking, price: 25000, date: "2026-12-20", startTime: "10:00:00" }
+  const ahora = new Date("2026-12-12T10:00:00-03:00")
+
+  it("usa el porcentaje que calcula el backend", () => {
+    expect(getRefundEstimate({ ...confirmado, cancellationRefundPercentage: 50 }, ahora)).toEqual({ percent: 50, amount: 12500, motivo: "menos_de_24hs" })
+  })
+
+  it("R4: un turno reprogramado devuelve el 50% aunque falten más de 24 hs, y lo explica", () => {
+    const reprogramado = { ...confirmado, originalDate: "2026-12-19", originalStartTime: "10:00:00", cancellationRefundPercentage: 50 }
+    expect(getRefundEstimate(reprogramado, ahora)).toEqual({ percent: 50, amount: 12500, motivo: "reprogramado" })
+  })
+
+  it("R4 sin dato del backend: si cambió la fecha original, 50%", () => {
+    const reprogramado = { ...confirmado, originalDate: "2026-12-19", originalStartTime: "10:00:00" }
+    expect(getRefundEstimate(reprogramado, ahora)?.percent).toBe(50)
+  })
+
+  it("R2/R3 sin reprogramar: 100% con 24 hs o más y 50% con menos", () => {
+    expect(getRefundEstimate(confirmado, ahora)).toEqual({ percent: 100, amount: 25000, motivo: "con_anticipacion" })
+    expect(getRefundEstimate(confirmado, new Date("2026-12-19T12:00:00-03:00"))?.percent).toBe(50)
+  })
+
+  it("no estima nada si el turno no está confirmado o no tiene monto", () => {
+    expect(getRefundEstimate({ ...confirmado, state: { ...confirmado.state, name: "pending_payment" } }, ahora)).toBeNull()
+    expect(getRefundEstimate({ ...confirmado, price: 0 }, ahora)).toBeNull()
   })
 })

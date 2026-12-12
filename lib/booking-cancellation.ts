@@ -30,3 +30,39 @@ export function getCancellationInfo(booking: Booking): { reason: string; cancell
     cancelledByLabel: booking.cancelledBy ? CANCELLED_BY_LABEL[booking.cancelledBy] : null,
   }
 }
+
+export type RefundMotivo = "con_anticipacion" | "menos_de_24hs" | "reprogramado"
+
+/** ¿El turno se movió de su fecha/hora original (el cliente ya lo reprogramó)? */
+export function wasBookingRescheduled(booking: Booking): boolean {
+  if (!booking.originalDate) return false
+  return (
+    booking.originalDate !== booking.date ||
+    (booking.originalStartTime?.slice(0, 5) ?? "") !== (booking.startTime?.slice(0, 5) ?? "")
+  )
+}
+
+/**
+ * Reembolso que le corresponde al cliente si cancela ahora (el backend hace el
+ * cálculo real y lo manda en `cancellationRefundPercentage`):
+ * R2 100% con 24 hs o más · R3 50% con menos · R4 50% si ya reprogramó.
+ * Solo aplica a turnos confirmados con monto.
+ */
+export function getRefundEstimate(
+  booking: Booking,
+  now: Date = new Date(),
+): { percent: 100 | 50; amount: number; motivo: RefundMotivo } | null {
+  const price = Number(booking.price ?? 0)
+  if (booking.state.name !== "confirmed" || price <= 0) return null
+
+  const reprogramado = wasBookingRescheduled(booking)
+  const hoursLeft = (argentinaDateTime(booking.date, booking.startTime).getTime() - now.getTime()) / 3_600_000
+  const percent: 100 | 50 =
+    booking.cancellationRefundPercentage != null
+      ? (booking.cancellationRefundPercentage >= 100 ? 100 : 50)
+      : (!reprogramado && hoursLeft >= 24 ? 100 : 50)
+
+  const motivo: RefundMotivo = percent === 100 ? "con_anticipacion" : reprogramado ? "reprogramado" : "menos_de_24hs"
+
+  return { percent, amount: Math.round((price * percent) / 100), motivo }
+}

@@ -18,7 +18,7 @@ export interface BookingState {
  * - `sin_reprogramaciones` → ya usó la reprogramación permitida
  * - `menos_de_24hs`        → faltan menos de 24 hs para el turno
  */
-export type RescheduleBlockedReason = 'estado' | 'sin_reprogramaciones' | 'menos_de_24hs';
+export type RescheduleBlockedReason = 'estado' | 'sin_reprogramaciones' | 'turno_empezado';
 
 /**
  * Estado de la calificación de un turno finalizado (CU010):
@@ -54,8 +54,10 @@ export interface Booking {
     canReschedule?: boolean;
     /** Motivo cuando `canReschedule` es false; null si se puede. */
     rescheduleBlockedReason?: RescheduleBlockedReason | null;
-    /** ISO 8601 (UTC). Hasta cuándo se puede pedir la reprogramación (24 hs antes del turno). */
+    /** ISO 8601 (UTC). Hasta cuándo se puede pedir la reprogramación (15 minutos después del inicio). */
     rescheduleDeadlineAt?: string | null;
+    /** R2/R3/R4: % que se le devolvería al cliente si cancela ahora (calculado por el backend). */
+    cancellationRefundPercentage?: number;
     /** CU014 2A: motivo de la cancelación (null si no hay o el turno no está cancelado). */
     cancellationReason?: string | null;
     /** Quién canceló el turno; null si no está cancelado. */

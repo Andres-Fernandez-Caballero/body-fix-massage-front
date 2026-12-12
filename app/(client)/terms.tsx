@@ -14,7 +14,7 @@ const SECTIONS = [
   },
   {
     title: "3. Reservas y cancelaciones",
-    body: "Las reservas se confirman una vez abonado el monto correspondiente. Las cancelaciones deben realizarse con al menos 24 horas de anticipación para evitar penalidades. La devolución del monto en caso de cancelación queda sujeta a la política del local seleccionado.",
+    body: "Las reservas se confirman una vez abonado el monto correspondiente. Si cancelás con 24 horas o más de anticipación se te devuelve el 100% de lo abonado; con menos de 24 horas, el 50%. Podés reprogramar un turno una sola vez, hasta 15 minutos después de que empiece; si después de reprogramarlo lo cancelás, se te devuelve el 50%. Si el turno lo cancela el local o el masajista, se te devuelve el 100%.",
   },
   {
     title: "4. Pagos",

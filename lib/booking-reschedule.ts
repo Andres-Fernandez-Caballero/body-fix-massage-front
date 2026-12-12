@@ -1,10 +1,10 @@
 import { Booking, RescheduleBlockedReason } from "@/contracts/models/booking.interface"
 import { argentinaDateTime } from "./argentina-time"
 
-/** R4: anticipación mínima para reprogramar un turno. */
-export const RESCHEDULE_MIN_HOURS_BEFORE = 24
+/** R4 (12/12/2026): se puede reprogramar hasta 15 minutos después del inicio del turno. */
+export const RESCHEDULE_GRACE_MINUTES_AFTER_START = 15
 
-const HOUR_MS = 60 * 60 * 1000
+const MINUTE_MS = 60 * 1000
 
 /**
  * Motivo por el que no se puede reprogramar, o null si se puede.
@@ -22,7 +22,7 @@ export function getRescheduleBlockedReason(
   if ((booking.remainingReschedules ?? 0) <= 0) return "sin_reprogramaciones"
 
   const start = argentinaDateTime(booking.date, booking.startTime)
-  if (start.getTime() - now.getTime() < RESCHEDULE_MIN_HOURS_BEFORE * HOUR_MS) return "menos_de_24hs"
+  if (now.getTime() > start.getTime() + RESCHEDULE_GRACE_MINUTES_AFTER_START * MINUTE_MS) return "turno_empezado"
 
   return null
 }
@@ -38,8 +38,8 @@ export function getRescheduleBlockedMessage(booking: Booking, now: Date = new Da
       return null
     case "sin_reprogramaciones":
       return "Ya usaste tu reprogramación para este turno."
-    case "menos_de_24hs":
-      return "La reprogramación está disponible hasta 24 hs antes del turno."
+    case "turno_empezado":
+      return "La reprogramación está disponible hasta 15 minutos después de que empiece el turno."
     default:
       return "Solo se pueden reprogramar turnos confirmados y pagos."
   }

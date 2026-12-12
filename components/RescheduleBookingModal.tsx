@@ -23,7 +23,7 @@ export function toLocalDateTime(date: string, time: string): Date {
   return argentinaDateTime(date, time)
 }
 
-// La lógica de R4 (una sola vez, con 24 hs o más) vive en lib/booking-reschedule.
+// La lógica de R4 (una sola vez, hasta 15 minutos después del inicio) vive en lib/booking-reschedule.
 export { canRescheduleBooking, getRescheduleBlockedMessage } from "@/lib/booking-reschedule"
 
 const formatDay = (date: string) =>
@@ -150,6 +150,14 @@ export default function RescheduleBookingModal({
               </Text>
             </View>
           )}
+
+          {/* R4 (12/12/2026): avisar antes de confirmar que después solo se devuelve el 50% */}
+          <View style={styles.warningBox}>
+            <Ionicons name="alert-circle-outline" size={16} color="#B45309" />
+            <Text style={styles.warningText}>
+              Si reprogramás y después cancelás el turno, se te devuelve el 50% de lo abonado.
+            </Text>
+          </View>
 
           <ScrollView style={styles.list} contentContainerStyle={{ gap: 16, paddingBottom: 4 }}>
             {loading ? (
@@ -299,6 +307,16 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.primary,
   },
   retryText: { fontSize: 14, color: Colors.light.primary, fontWeight: "600" },
+  warningBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#FEF3C7",
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 12,
+  },
+  warningText: { flex: 1, fontSize: 13, color: "#92400E", lineHeight: 18 },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",

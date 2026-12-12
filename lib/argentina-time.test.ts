@@ -28,8 +28,9 @@ describe("hora de Argentina sin importar la zona del teléfono", () => {
     expect(hasBookingStarted(booking("2026-12-12", "15:00:00"), ahora)).toBe(true)
   })
 
-  it("R4: faltando 24 h justas en Argentina todavía se puede reprogramar", () => {
-    expect(getRescheduleBlockedReason(booking("2026-12-13", "16:00:00"), ahora)).toBeNull()
-    expect(getRescheduleBlockedReason(booking("2026-12-13", "15:00:00"), ahora)).toBe("menos_de_24hs")
+  it("R4: el corte de los 15 minutos después del inicio se mide en hora de Argentina", () => {
+    // 15:56 en Argentina: un turno de las 15:41 está en el límite y uno de las 15:40 ya no
+    expect(getRescheduleBlockedReason(booking("2026-12-12", "15:41:00"), ahora)).toBeNull()
+    expect(getRescheduleBlockedReason(booking("2026-12-12", "15:40:00"), ahora)).toBe("turno_empezado")
   })
 })
