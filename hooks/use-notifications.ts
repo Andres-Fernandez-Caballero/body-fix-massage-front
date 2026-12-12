@@ -46,8 +46,30 @@ export function useNotifications() {
         }
     };
 
+    const handleRemove = async (id: string) => {
+        try {
+            await NotificationApi.remove(id);
+        } catch (error) {
+            console.error("Error deleting notification:", error);
+        } finally {
+            loadNotifications();
+        }
+    };
+
+    const handleRemoveAll = async () => {
+        try {
+            await NotificationApi.removeAll();
+        } catch (error) {
+            console.error("Error deleting notifications:", error);
+        } finally {
+            loadNotifications();
+        }
+    };
+
     return {
         notifications,
+        remove: handleRemove,
+        removeAll: handleRemoveAll,
         unreadCount,
         loadNotifications,
         clearNotifications,

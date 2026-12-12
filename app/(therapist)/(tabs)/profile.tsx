@@ -1,267 +1,111 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from "react-native"
-import { Colors } from "@/constants/Colors"
-import { Ionicons } from "@expo/vector-icons"
-import { useAuth } from "@/hooks/use-auth"
+import { useState } from "react"
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert } from "react-native"
 import { useRouter } from "expo-router"
+import { Ionicons } from "@expo/vector-icons"
+import * as ImagePicker from "expo-image-picker"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { Colors } from "@/constants/Colors"
+import { useAuth } from "@/hooks/use-auth"
+import { useTherapistStore } from "@/data/store/therapist.storage"
+import { therapistApi, therapistApiMessage } from "@/data/api/therapist.api"
 
-type MenuItemProps = {
-  icon: keyof typeof Ionicons.glyphMap
-  label: string
-  onPress?: () => void
-  destructive?: boolean
-}
-
-function MenuItem({ icon, label, onPress, destructive }: MenuItemProps) {
-  return (
-    <TouchableOpacity style={styles.menuItem} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.menuItemIconWrapper, destructive && styles.menuItemIconDestructive]}>
-        <Ionicons name={icon} size={20} color={destructive ? Colors.light.error : Colors.light.secondary} />
-      </View>
-      <Text style={[styles.menuItemText, destructive && styles.menuItemTextDestructive]}>{label}</Text>
-      {!destructive && <Ionicons name="chevron-forward" size={18} color={Colors.light.icon} />}
-    </TouchableOpacity>
-  )
-}
-
+/** Mi perfil: lo mismo que en el portal (foto y contraseña). Nombre, email y local son de solo lectura. */
 export default function TherapistProfileScreen() {
-  const { user, logout } = useAuth()
+  const insets = useSafeAreaInsets()
   const router = useRouter()
+  const { logout } = useAuth()
+  const { me, refresh, clear } = useTherapistStore()
+  const [uploading, setUploading] = useState(false)
+
+  const pickPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (status !== "granted") {
+      Alert.alert("Permiso requerido", "Necesitamos acceso a tu galería para cambiar la foto.")
+      return
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsEditing: true, aspect: [1, 1], quality: 0.8 })
+    if (result.canceled || !result.assets?.[0]) return
+    const asset = result.assets[0]
+    setUploading(true)
+    try {
+      const res = await therapistApi.uploadPhoto(asset.uri, asset.mimeType ?? "image/jpeg", (asset as any).file ?? undefined)
+      await refresh()
+      Alert.alert("Listo", res.data.message ?? "Foto actualizada")
+    } catch (e) {
+      Alert.alert("No se pudo subir la foto", therapistApiMessage(e, "Probá con otra imagen (JPG, PNG o WEBP de hasta 2 MB)."))
+    } finally {
+      setUploading(false)
+    }
+  }
 
   const handleLogout = async () => {
-    await logout()
+    try {
+      await logout()
+    } catch {}
+    clear()
     router.replace("/")
   }
 
-  return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={styles.contentContainer}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Profile</Text>
-      </View>
+  const fullName = [me?.nombre, me?.apellido].filter(Boolean).join(" ")
 
-      {/* Avatar card */}
-      <View style={styles.profileCard}>
-        <View style={styles.avatarWrapper}>
-          {user?.profilePicture ? (
-            <Image source={{ uri: user.profilePicture }} style={styles.avatar} />
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: Colors.light.background }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+      <Text style={styles.title}>Mi perfil</Text>
+
+      <View style={styles.card}>
+        <TouchableOpacity onPress={pickPhoto} disabled={uploading} activeOpacity={0.8}>
+          {me?.fotoUrl ? (
+            <Image source={{ uri: me.fotoUrl }} style={styles.avatar} />
           ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
-              <Ionicons name="person" size={40} color={Colors.light.icon} />
+            <View style={[styles.avatar, styles.avatarEmpty]}>
+              <Ionicons name="person" size={40} color="#fff" />
             </View>
           )}
-          <View style={styles.avatarBadge}>
-            <Ionicons name="camera" size={12} color="#fff" />
+          <View style={styles.cameraBadge}>
+            {uploading ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="camera" size={16} color="#fff" />}
           </View>
-        </View>
-        <Text style={styles.name}>{user?.name}</Text>
-        <Text style={styles.email}>{user?.email}</Text>
-        <View style={styles.memberBadge}>
-          <Ionicons name="briefcase" size={12} color={Colors.light.secondary} />
-          <Text style={styles.memberBadgeText}>BodyFix Therapist</Text>
-        </View>
+        </TouchableOpacity>
+        <Text style={styles.name}>{fullName}</Text>
+        <Text style={styles.email}>{me?.email}</Text>
+        {me?.localNombre ? (
+          <View style={styles.localRow}>
+            <Ionicons name="business-outline" size={14} color={Colors.light.icon} />
+            <Text style={styles.email}>{me.localNombre}</Text>
+          </View>
+        ) : null}
       </View>
 
-      {/* Account settings */}
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Account</Text>
-        <View style={styles.menuGroup}>
-          <MenuItem icon="person-outline" label="Edit Profile" onPress={() => router.push("/(therapist)/edit-profile")} />
-          <View style={styles.menuSeparator} />
-          <MenuItem icon="location-outline" label="Service Area" />
-          <View style={styles.menuSeparator} />
-          <MenuItem icon="card-outline" label="Payment Methods" />
-          <View style={styles.menuSeparator} />
-          <MenuItem icon="notifications-outline" label="Notifications" />
-        </View>
-      </View>
-
-      {/* Support */}
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Support</Text>
-        <View style={styles.menuGroup}>
-          <MenuItem icon="help-circle-outline" label="Help & Support" />
-          <View style={styles.menuSeparator} />
-          <MenuItem icon="document-text-outline" label="Terms & Conditions" />
-          <View style={styles.menuSeparator} />
-          <MenuItem icon="shield-checkmark-outline" label="Privacy Policy" />
-        </View>
-      </View>
-
-      {/* Logout */}
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
-        <Ionicons name="log-out-outline" size={20} color={Colors.light.error} />
-        <Text style={styles.logoutText}>Log Out</Text>
+      <TouchableOpacity style={styles.item} onPress={pickPhoto} disabled={uploading}>
+        <Ionicons name="image-outline" size={22} color={Colors.light.secondary} />
+        <Text style={styles.itemText}>Cambiar foto</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.light.icon} />
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.item} onPress={() => router.push("/(therapist)/change-password")}>
+        <Ionicons name="key-outline" size={22} color={Colors.light.secondary} />
+        <Text style={styles.itemText}>Cambiar contraseña</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.light.icon} />
       </TouchableOpacity>
 
-      <Text style={styles.version}>BodyFix v1.0.0</Text>
+      <TouchableOpacity style={styles.logout} onPress={handleLogout} activeOpacity={0.8}>
+        <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+        <Text style={styles.logoutText}>Cerrar sesión</Text>
+      </TouchableOpacity>
     </ScrollView>
   )
 }
 
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  contentContainer: {
-    paddingBottom: 40,
-  },
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 20,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: Colors.light.text,
-    letterSpacing: -0.3,
-  },
-  profileCard: {
-    marginHorizontal: 24,
-    backgroundColor: Colors.light.background,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    alignItems: "center",
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    marginBottom: 28,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  avatarWrapper: {
-    position: "relative",
-    marginBottom: 14,
-  },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: Colors.light.card,
-    borderWidth: 3,
-    borderColor: Colors.light.secondaryLight,
-  },
-  avatarFallback: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarBadge: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: Colors.light.secondary,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: Colors.light.background,
-  },
-  name: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: Colors.light.text,
-    marginBottom: 4,
-    letterSpacing: -0.2,
-  },
-  email: {
-    fontSize: 14,
-    color: Colors.light.icon,
-    marginBottom: 12,
-  },
-  memberBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: Colors.light.secondaryLight,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  memberBadgeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.light.secondary,
-  },
-  section: {
-    marginBottom: 20,
-    paddingHorizontal: 24,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: Colors.light.icon,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
-    marginBottom: 10,
-    marginLeft: 4,
-  },
-  menuGroup: {
-    backgroundColor: Colors.light.background,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    overflow: "hidden",
-  },
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  menuItemIconWrapper: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.light.secondaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  menuItemIconDestructive: {
-    backgroundColor: Colors.light.errorLight,
-  },
-  menuItemText: {
-    flex: 1,
-    fontSize: 15,
-    color: Colors.light.text,
-    fontWeight: "500",
-  },
-  menuItemTextDestructive: {
-    color: Colors.light.error,
-  },
-  menuSeparator: {
-    height: 1,
-    backgroundColor: Colors.light.border,
-    marginLeft: 64,
-  },
-  logoutButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    marginHorizontal: 24,
-    paddingVertical: 15,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: Colors.light.errorLight,
-    backgroundColor: Colors.light.errorLight,
-    marginBottom: 20,
-  },
-  logoutText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: Colors.light.error,
-  },
-  version: {
-    textAlign: "center",
-    fontSize: 12,
-    color: Colors.light.icon,
-    marginBottom: 20,
-  },
+  content: { padding: 20, paddingBottom: 40, gap: 12 },
+  title: { fontSize: 24, fontWeight: "700", color: Colors.light.text },
+  card: { alignItems: "center", backgroundColor: "#fff", borderRadius: 16, padding: 20, gap: 4, borderWidth: 1, borderColor: Colors.light.border },
+  avatar: { width: 96, height: 96, borderRadius: 48 },
+  avatarEmpty: { backgroundColor: Colors.light.secondary, alignItems: "center", justifyContent: "center" },
+  cameraBadge: { position: "absolute", right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.light.secondary, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" },
+  name: { fontSize: 20, fontWeight: "700", color: Colors.light.text, marginTop: 10 },
+  email: { fontSize: 14, color: Colors.light.icon },
+  localRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  item: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 12, padding: 16, borderWidth: 1, borderColor: Colors.light.border },
+  itemText: { flex: 1, fontSize: 16, color: Colors.light.text, fontWeight: "600" },
+  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, marginTop: 12 },
+  logoutText: { color: "#EF4444", fontWeight: "700", fontSize: 16 },
 })

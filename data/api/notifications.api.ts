@@ -71,6 +71,14 @@ export const NotificationApi = {
             throw error;
         }
     },
+    /** Campanita: borrar un aviso. */
+    remove: async (id: string): Promise<void> => {
+        await axiosInstance.delete(`/api/v1/notifications/${id}`);
+    },
+    /** Campanita: borrar todos los avisos. */
+    removeAll: async (): Promise<void> => {
+        await axiosInstance.delete('/api/v1/notifications');
+    },
     markAllAsRead: async (): Promise<void> => {
         try {
             await axiosInstance.patch('/api/v1/notifications/read-all');

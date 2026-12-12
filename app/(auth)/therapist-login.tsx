@@ -35,8 +35,8 @@ export default function TherapistLoginScreen() {
 
     if (!result.success) {
       toast({
-        title: "Validation Error",
-        description: "Please enter a valid email and password",
+        title: "Datos inválidos",
+        description: "Ingresá un email y una contraseña válidos.",
         variant: "danger",
       })
       return;
@@ -91,8 +91,8 @@ export default function TherapistLoginScreen() {
         </View>
 
         <View style={styles.header}>
-          <Text style={styles.title}>Therapist Login</Text>
-          <Text style={styles.subtitle}>Welcome back, professional</Text>
+          <Text style={styles.title}>Ingreso de masajistas</Text>
+          <Text style={styles.subtitle}>Accedé a tus turnos</Text>
         </View>
 
         <View style={styles.form}>
@@ -102,7 +102,7 @@ export default function TherapistLoginScreen() {
               <Ionicons name="mail-outline" size={18} color={Colors.light.icon} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="Enter your email"
+                placeholder="Ingresá tu email"
                 placeholderTextColor={Colors.light.icon}
                 value={email}
                 onChangeText={setEmail}
@@ -113,12 +113,12 @@ export default function TherapistLoginScreen() {
           </View>
 
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label}>Contraseña</Text>
             <View style={styles.inputWrapper}>
               <Ionicons name="lock-closed-outline" size={18} color={Colors.light.icon} style={styles.inputIcon} />
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Enter your password"
+                placeholder="Ingresá tu contraseña"
                 placeholderTextColor={Colors.light.icon}
                 value={password}
                 onChangeText={setPassword}
@@ -131,7 +131,7 @@ export default function TherapistLoginScreen() {
           </View>
 
           <TouchableOpacity style={styles.forgotPassword} onPress={() => router.push("/(auth)/forgot-password")}>
-            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+            <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin} disabled={isLoading}>
@@ -139,7 +139,7 @@ export default function TherapistLoginScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <>
-                <Text style={styles.loginButtonText}>Sign In</Text>
+                <Text style={styles.loginButtonText}>Ingresar</Text>
                 <Ionicons name="arrow-forward" size={18} color="#fff" />
               </>
             )}
@@ -147,7 +147,7 @@ export default function TherapistLoginScreen() {
 
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
+            <Text style={styles.dividerText}>o</Text>
             <View style={styles.dividerLine} />
           </View>
 

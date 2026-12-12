@@ -22,14 +22,17 @@ import { useRouter } from 'expo-router';
 interface NotificationSidebarProps {
     showNotifications: boolean;
     onClose: () => void;
+    /** Masajista: puede borrar avisos (como en la campanita del portal) y no tiene pantalla de calificar. */
+    variant?: 'client' | 'therapist';
 }
 
-export function NotificationSidebar({ showNotifications, onClose }: NotificationSidebarProps) {
+export function NotificationSidebar({ showNotifications, onClose, variant = 'client' }: NotificationSidebarProps) {
     const slideAnim = useRef(new Animated.Value(width)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const router = useRouter();
 
-    const { notifications, markAsRead, markAllAsRead, loadNotifications }
+    const isTherapist = variant === 'therapist';
+    const { notifications, markAsRead, markAllAsRead, loadNotifications, remove, removeAll }
     = useNotifications();
 
     useEffect(() => {
@@ -79,7 +82,7 @@ export function NotificationSidebar({ showNotifications, onClose }: Notification
     const handleNotificationPress = (item: Notification) => {
         markAsRead(item.id);
         const deeplink = item.data?.data;
-        if (deeplink?.screen === 'review' && deeplink?.bookingId) {
+        if (!isTherapist && deeplink?.screen === 'review' && deeplink?.bookingId) {
             onClose();
             router.push({
                 pathname: '/(client)/review/[bookingId]',
@@ -90,7 +93,7 @@ export function NotificationSidebar({ showNotifications, onClose }: Notification
 
     const renderItem = ({ item }: { item: Notification }) => {
         const isUnread = !item.readAt;
-        const hasAction = item.data?.data?.screen === 'review';
+        const hasAction = !isTherapist && item.data?.data?.screen === 'review';
 
         return (
             <TouchableOpacity
@@ -125,6 +128,16 @@ export function NotificationSidebar({ showNotifications, onClose }: Notification
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
                         <Ionicons name="checkmark" size={16} color={Colors.light.primary} />
+                    </TouchableOpacity>
+                )}
+                {isTherapist && (
+                    <TouchableOpacity
+                        style={styles.markReadButton}
+                        onPress={(e) => { e.stopPropagation?.(); remove(item.id); }}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        accessibilityLabel="Borrar notificación"
+                    >
+                        <Ionicons name="trash-outline" size={16} color="#EF4444" />
                     </TouchableOpacity>
                 )}
             </TouchableOpacity>
@@ -170,6 +183,11 @@ export function NotificationSidebar({ showNotifications, onClose }: Notification
                             <TouchableOpacity onPress={() => markAllAsRead()}>
                                 <Ionicons name="checkmark-done-outline" size={24} color={Colors.light.primary} />
                             </TouchableOpacity>
+                            {isTherapist && notifications.length > 0 && (
+                                <TouchableOpacity onPress={() => removeAll()} accessibilityLabel="Borrar todas">
+                                    <Ionicons name="trash-outline" size={22} color="#EF4444" />
+                                </TouchableOpacity>
+                            )}
                             <TouchableOpacity onPress={onClose}>
                                 <Ionicons name="close" size={26} color={Colors.light.text} />
                             </TouchableOpacity>

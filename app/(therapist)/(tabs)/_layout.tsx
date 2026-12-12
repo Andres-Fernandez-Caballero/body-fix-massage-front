@@ -1,9 +1,11 @@
 import { Tabs } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import { Colors } from "@/constants/Colors"
-import { Platform } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 export default function TherapistTabsLayout() {
+  const insets = useSafeAreaInsets()
+  const tabBarHeight = 58 + insets.bottom
 
   return (
     <Tabs
@@ -15,9 +17,9 @@ export default function TherapistTabsLayout() {
           borderTopWidth: 1,
           borderTopColor: Colors.light.border,
           backgroundColor: Colors.light.background,
-          height: Platform.OS === "ios" ? 82 : 64,
-          paddingBottom: Platform.OS === "ios" ? 26 : 10,
-          paddingTop: 10,
+          height: tabBarHeight,
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
+          paddingTop: 8,
           shadowColor: "#000",
           shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.06,
@@ -25,37 +27,37 @@ export default function TherapistTabsLayout() {
           elevation: 8,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: "600",
-          letterSpacing: 0.1,
+          marginTop: 2,
         },
       }}
     >
       <Tabs.Screen
         name="dashboard"
         options={{
-          title: "Dashboard",
-          tabBarIcon: ({ color, size }) => <Ionicons name="grid" size={size} color={color as string} />,
+          title: "Inicio",
+          tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color as string} />,
         }}
       />
       <Tabs.Screen
         name="sessions"
         options={{
-          title: "Sessions",
-          tabBarIcon: ({ color, size }) => <Ionicons name="calendar" size={size} color={color as string} />,
+          title: "Turnos",
+          tabBarIcon: ({ color, size }) => <Ionicons name="list" size={size} color={color as string} />,
         }}
       />
       <Tabs.Screen
-        name="earnings"
+        name="calendar"
         options={{
-          title: "Earnings",
-          tabBarIcon: ({ color, size }) => <Ionicons name="wallet" size={size} color={color as string} />,
+          title: "Calendario",
+          tabBarIcon: ({ color, size }) => <Ionicons name="calendar" size={size} color={color as string} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: "Perfil",
           tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color as string} />,
         }}
       />

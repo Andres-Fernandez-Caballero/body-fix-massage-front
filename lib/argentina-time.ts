@@ -30,3 +30,9 @@ export function formatArgentinaTime(iso: string | Date): string {
   const p = argentinaParts(iso)
   return `${pad(p.hours)}:${pad(p.minutes)}`
 }
+
+/** "YYYY-MM-DD" de hoy en Argentina. */
+export function argentinaToday(now: Date = new Date()): string {
+  const p = argentinaParts(now)
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`
+}
