@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { formatArgentinaDateTime } from "@/lib/argentina-time"
 import {
     View,
     Text,
@@ -114,7 +115,7 @@ export function NotificationSidebar({ showNotifications, onClose }: Notification
                         </View>
                     )}
                     <Text style={styles.itemTime}>
-                        {new Date(item.createdAt).toLocaleDateString()} {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {formatArgentinaDateTime(item.createdAt)}
                     </Text>
                 </View>
                 {isUnread && (

@@ -10,3 +10,23 @@ export const ARGENTINA_UTC_OFFSET = "-03:00"
 export function argentinaDateTime(date: string, time: string): Date {
   return new Date(`${date}T${time.slice(0, 5)}:00${ARGENTINA_UTC_OFFSET}`)
 }
+
+const pad = (n: number) => String(n).padStart(2, "0")
+
+/** Fecha/hora de Argentina de un instante, sin depender de la zona ni del idioma del teléfono. */
+function argentinaParts(iso: string | Date) {
+  const d = new Date(new Date(iso).getTime() - 3 * 60 * 60 * 1000) // UTC-3, sin horario de verano
+  return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear(), hours: d.getUTCHours(), minutes: d.getUTCMinutes() }
+}
+
+/** "dd/mm/aaaa hh:mm" en hora de Argentina (p. ej. para los avisos). */
+export function formatArgentinaDateTime(iso: string | Date): string {
+  const p = argentinaParts(iso)
+  return `${pad(p.day)}/${pad(p.month)}/${p.year} ${pad(p.hours)}:${pad(p.minutes)}`
+}
+
+/** "hh:mm" en hora de Argentina. */
+export function formatArgentinaTime(iso: string | Date): string {
+  const p = argentinaParts(iso)
+  return `${pad(p.hours)}:${pad(p.minutes)}`
+}

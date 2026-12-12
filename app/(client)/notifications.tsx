@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+import { formatArgentinaTime } from "@/lib/argentina-time"
 import {
   View,
   Text,
@@ -78,7 +79,7 @@ function NotificationItem({ item, onPress }: { item: Notification; onPress: (n: 
           </View>
         )}
         <Text style={styles.itemTime}>
-          {new Date(item.createdAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+          {formatArgentinaTime(item.createdAt)}
         </Text>
       </View>
 

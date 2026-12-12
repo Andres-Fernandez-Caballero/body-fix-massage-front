@@ -2,7 +2,7 @@
 // (jest.global-setup.js), como el emulador de Android: no tiene que cambiar el resultado.
 
 import { Booking } from "@/contracts/models/booking.interface"
-import { argentinaDateTime } from "./argentina-time"
+import { argentinaDateTime, formatArgentinaDateTime, formatArgentinaTime } from "./argentina-time"
 import { hasBookingStarted } from "./booking-cancellation"
 import { getRescheduleBlockedReason } from "./booking-reschedule"
 
@@ -32,5 +32,18 @@ describe("hora de Argentina sin importar la zona del teléfono", () => {
     // 15:56 en Argentina: un turno de las 15:41 está en el límite y uno de las 15:40 ya no
     expect(getRescheduleBlockedReason(booking("2026-12-12", "15:41:00"), ahora)).toBeNull()
     expect(getRescheduleBlockedReason(booking("2026-12-12", "15:40:00"), ahora)).toBe("turno_empezado")
+  })
+})
+
+describe("formatArgentinaDateTime (fecha y hora de los avisos)", () => {
+  it("muestra día/mes/año y hora de 24 hs en Argentina, aunque el teléfono esté en UTC", () => {
+    // 14:32 UTC = 11:32 en Argentina
+    expect(formatArgentinaDateTime("2026-12-12T14:32:01.000000Z")).toBe("12/12/2026 11:32")
+    // 01:00 UTC del 11/12 = 22:00 del 10/12 en Argentina
+    expect(formatArgentinaDateTime("2026-12-11T01:00:07.000000Z")).toBe("10/12/2026 22:00")
+  })
+
+  it("la hora sola también va en Argentina", () => {
+    expect(formatArgentinaTime("2026-12-12T14:32:01.000000Z")).toBe("11:32")
   })
 })
