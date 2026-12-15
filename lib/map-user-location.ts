@@ -28,3 +28,23 @@ export function userLocationScript(coords: Coords): string | null {
 export function centerOnUserScript(coords: Coords): string | null {
   return script(coords, true)
 }
+
+/** Tiempo máximo para buscar la ubicación al tocar el botón (en Android puede no responder nunca). */
+export const LOCATE_TIMEOUT_MS = 8000
+
+/** Rechaza con "timeout" si la promesa no se resuelve en `ms` milisegundos. */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms)
+    promise.then(
+      value => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      error => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}

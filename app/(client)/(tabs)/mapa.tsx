@@ -21,7 +21,13 @@ import { Colors } from "@/constants/Colors"
 import { useLocals } from "@/hooks/use-locals"
 import type { Local } from "@/contracts/models/local.interface"
 import { direccionConPiso } from "@/lib/local-address"
-import { centerOnUserScript, userLocationScript, type Coords } from "@/lib/map-user-location"
+import {
+    centerOnUserScript,
+    LOCATE_TIMEOUT_MS,
+    userLocationScript,
+    withTimeout,
+    type Coords,
+} from "@/lib/map-user-location"
 
 // ─── API key from app.json ──────────────────────────────────────────────────
 const iosConfig = Constants.expoConfig?.ios?.config as { googleMapsApiKey?: string } | undefined
@@ -404,20 +410,29 @@ export default function MapaScreen() {
             return
         }
 
-        // Centrar ya con la última ubicación conocida y después con una fresca.
-        if (lastCoords.current) injectScript(centerOnUserScript(lastCoords.current))
+        // La app ya sigue la ubicación (watchPositionAsync): si la tenemos, centrar al instante.
+        if (lastCoords.current) {
+            injectScript(centerOnUserScript(lastCoords.current))
+            return
+        }
+
+        // Todavía no hay ubicación: buscarla, con un tiempo máximo para que el
+        // botón no quede cargando (en Android getCurrentPositionAsync puede no responder).
         setLocating(true)
         try {
-            const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+            const loc =
+                (await Location.getLastKnownPositionAsync()) ??
+                (await withTimeout(
+                    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+                    LOCATE_TIMEOUT_MS,
+                ))
             lastCoords.current = loc.coords
             injectScript(centerOnUserScript(loc.coords))
         } catch {
-            if (!lastCoords.current) {
-                Alert.alert(
-                    "No pudimos obtener tu ubicación",
-                    "Revisá que la ubicación del teléfono esté activada y volvé a intentar.",
-                )
-            }
+            Alert.alert(
+                "No pudimos obtener tu ubicación",
+                "Revisá que la ubicación del teléfono esté activada y volvé a intentar.",
+            )
         } finally {
             setLocating(false)
         }

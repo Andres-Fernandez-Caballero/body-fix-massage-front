@@ -1,4 +1,4 @@
-import { userLocationScript, centerOnUserScript } from "./map-user-location"
+import { userLocationScript, centerOnUserScript, withTimeout } from "./map-user-location"
 
 describe("mapa: ubicación del dispositivo", () => {
   it("arma la orden para dibujar el punto azul sin mover el mapa", () => {
@@ -18,5 +18,22 @@ describe("mapa: ubicación del dispositivo", () => {
     expect(centerOnUserScript({ latitude: -34.6, longitude: Infinity })).toBeNull()
     expect(userLocationScript({ latitude: 95, longitude: -58.43 })).toBeNull()
     expect(userLocationScript({ latitude: -34.6, longitude: -181 })).toBeNull()
+  })
+})
+
+describe("mapa: límite de tiempo para buscar la ubicación", () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it("devuelve la ubicación si llega antes del límite", async () => {
+    const promise = withTimeout(Promise.resolve("ok"), 8000)
+    await expect(promise).resolves.toBe("ok")
+  })
+
+  it("falla si la ubicación no llega en el tiempo límite (el botón no queda cargando)", async () => {
+    const nuncaResponde = new Promise<string>(() => {})
+    const promise = withTimeout(nuncaResponde, 8000)
+    jest.advanceTimersByTime(8000)
+    await expect(promise).rejects.toThrow("timeout")
   })
 })
