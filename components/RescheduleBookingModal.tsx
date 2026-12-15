@@ -23,7 +23,7 @@ export function toLocalDateTime(date: string, time: string): Date {
   return argentinaDateTime(date, time)
 }
 
-// La lógica de R4 (una sola vez, hasta 15 minutos después del inicio) vive en lib/booking-reschedule.
+// La lógica de R4 (una sola vez, hasta 12 horas antes del inicio) vive en lib/booking-reschedule.
 export { canRescheduleBooking, getRescheduleBlockedMessage } from "@/lib/booking-reschedule"
 import { describeRescheduleLimit } from "@/lib/booking-reschedule"
 

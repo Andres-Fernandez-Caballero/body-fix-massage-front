@@ -75,7 +75,7 @@ function BookingDetailModal({
     !hasBookingStarted(booking)
   // CU014 2A: motivo de la cancelación (si el turno está cancelado y lo tiene).
   const cancellationInfo = getCancellationInfo(booking)
-  // R4: una sola reprogramación, hasta 15 minutos después del inicio (lo decide el backend).
+  // R4: una sola reprogramación, hasta 12 horas antes del inicio (lo decide el backend).
   const canReschedule = canRescheduleBooking(booking)
   const rescheduleBlockedMessage = getRescheduleBlockedMessage(booking)
   const showRescheduleInfo = booking.state.name === 'confirmed' && booking.remainingReschedules != null

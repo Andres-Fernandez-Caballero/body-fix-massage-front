@@ -41,10 +41,10 @@ describe("R4: reprogramación de turnos", () => {
     })
 
     it("respeta el motivo del backend aunque el cálculo local diga otra cosa", () => {
-      const booking = { ...baseBooking, canReschedule: false, rescheduleBlockedReason: "turno_empezado" as const }
+      const booking = { ...baseBooking, canReschedule: false, rescheduleBlockedReason: "menos_de_12_horas" as const }
       expect(canRescheduleBooking(booking, at("2026-12-01T10:00:00"))).toBe(false)
       expect(getRescheduleBlockedMessage(booking)).toBe(
-        "La reprogramación está disponible hasta 15 minutos después de que empiece el turno.",
+        "La reprogramación está disponible hasta 12 horas antes del turno.",
       )
     })
 
@@ -64,16 +64,16 @@ describe("R4: reprogramación de turnos", () => {
       expect(getRescheduleBlockedReason(baseBooking, at("2026-12-08T10:00:00"))).toBeNull()
     })
 
-    it("R4 (12/12/2026): faltando 1 hora se puede", () => {
-      expect(getRescheduleBlockedReason(baseBooking, at("2026-12-10T09:00:00"))).toBeNull()
+    it("R4 (14/12/2026): faltando 12 horas y 1 minuto todavía se puede", () => {
+      expect(getRescheduleBlockedReason(baseBooking, at("2026-12-09T21:59:00"))).toBeNull()
     })
 
-    it("a los 15 minutos exactos de empezado todavía se puede", () => {
-      expect(getRescheduleBlockedReason(baseBooking, at("2026-12-10T10:15:00"))).toBeNull()
+    it("al llegar a las 12 horas previas ya no se puede", () => {
+      expect(getRescheduleBlockedReason(baseBooking, at("2026-12-09T22:00:00"))).toBe("menos_de_12_horas")
     })
 
-    it("a los 16 minutos de empezado ya no se puede", () => {
-      expect(getRescheduleBlockedReason(baseBooking, at("2026-12-10T10:16:00"))).toBe("turno_empezado")
+    it("faltando 1 hora ya no se puede", () => {
+      expect(getRescheduleBlockedReason(baseBooking, at("2026-12-10T09:00:00"))).toBe("menos_de_12_horas")
     })
 
     it("sin reprogramaciones restantes no se puede", () => {
