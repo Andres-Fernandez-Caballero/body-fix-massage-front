@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
     ActivityIndicator,
+    Alert,
     Linking,
     Platform,
     StyleSheet,
@@ -20,6 +21,7 @@ import { Colors } from "@/constants/Colors"
 import { useLocals } from "@/hooks/use-locals"
 import type { Local } from "@/contracts/models/local.interface"
 import { direccionConPiso } from "@/lib/local-address"
+import { centerOnUserScript, userLocationScript, type Coords } from "@/lib/map-user-location"
 
 // ─── API key from app.json ──────────────────────────────────────────────────
 const iosConfig = Constants.expoConfig?.ios?.config as { googleMapsApiKey?: string } | undefined
@@ -75,15 +77,69 @@ function buildMapHTML(locals: Local[]): string {
       }
     }
 
-    // Called from React Native to re-center on user
-    window.centerOnUser = function() {
-      if (userPos && map) {
+    var bounds = null;
+    var pendingCenter = false;
+    var framedWithUser = false;
+
+    // Punto azul con la ubicación del dispositivo (la app la obtiene con
+    // expo-location y la manda acá). Con center=true centra el mapa en él.
+    window.setUserPosition = function(lat, lng, center) {
+      userPos = { lat: lat, lng: lng };
+      if (!map) { pendingCenter = pendingCenter || !!center; return; }
+      applyUserPosition(!!center);
+    };
+
+    function applyUserPosition(center) {
+      if (!userMarker) {
+        userMarker = new google.maps.Marker({
+          position: userPos,
+          map: map,
+          zIndex: 999,
+          title: 'Tu ubicación',
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 9,
+            fillColor: '#4285F4',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 2.5,
+          },
+        });
+      } else {
+        userMarker.setPosition(userPos);
+      }
+
+      if (center) {
         map.setCenter(userPos);
         map.setZoom(15);
+        return;
+      }
+
+      // La primera vez: incluir al usuario en el encuadre solo si está cerca
+      // (< 30 km) de los locales; si no, los locales quedarían fuera de pantalla.
+      if (framedWithUser) return;
+      framedWithUser = true;
+      if (LOCALS.length === 0) {
+        map.setCenter(userPos);
+        map.setZoom(14);
+        return;
+      }
+      var cerca = LOCALS.some(function(l) {
+        return Math.abs(l.latitude - userPos.lat) < 0.27 && Math.abs(l.longitude - userPos.lng) < 0.33;
+      });
+      if (cerca) {
+        bounds.extend(userPos);
+        map.fitBounds(bounds, 60);
+      }
+    }
+
+    // Web (iframe): ahí sí funciona la geolocalización del navegador.
+    window.centerOnUser = function() {
+      if (userPos && map) {
+        applyUserPosition(true);
       } else if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(function(pos) {
-          userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          if (map) { map.setCenter(userPos); map.setZoom(15); }
+          window.setUserPosition(pos.coords.latitude, pos.coords.longitude, true);
         }, function() {}, { enableHighAccuracy: true, timeout: 8000 });
       }
     };
@@ -158,7 +214,7 @@ function buildMapHTML(locals: Local[]): string {
 
       // Encuadrar todos los locales (antes el mapa quedaba centrado en el
       // usuario y los pins podían quedar fuera de pantalla)
-      var bounds = new google.maps.LatLngBounds();
+      bounds = new google.maps.LatLngBounds();
       LOCALS.forEach(function(l) { bounds.extend({ lat: l.latitude, lng: l.longitude }); });
       if (LOCALS.length > 1) {
         map.fitBounds(bounds, 60);
@@ -176,39 +232,15 @@ function buildMapHTML(locals: Local[]): string {
         }
       });
 
-      // User location via browser geolocation
-      if (navigator.geolocation) {
+      // Si la ubicación llegó antes de que cargara el mapa, dibujarla ahora.
+      if (userPos) {
+        applyUserPosition(pendingCenter);
+        pendingCenter = false;
+      } else if (!window.ReactNativeWebView && navigator.geolocation) {
+        // Solo en web: en la app la ubicación la manda React Native.
         navigator.geolocation.getCurrentPosition(
-          function(pos) {
-            userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-            // Solo incluir al usuario en el encuadre si está cerca (< 30 km) de
-            // los locales; si no, los locales quedarían fuera de pantalla.
-            var cerca = LOCALS.length === 0 || LOCALS.some(function(l) {
-              return Math.abs(l.latitude - userPos.lat) < 0.27 && Math.abs(l.longitude - userPos.lng) < 0.33;
-            });
-            if (LOCALS.length === 0) {
-              map.setCenter(userPos);
-              map.setZoom(14);
-            } else if (cerca) {
-              bounds.extend(userPos);
-              map.fitBounds(bounds, 60);
-            }
-            userMarker = new google.maps.Marker({
-              position: userPos,
-              map: map,
-              zIndex: 999,
-              title: 'Tu ubicación',
-              icon: {
-                path: google.maps.SymbolPath.CIRCLE,
-                scale: 9,
-                fillColor: '#4285F4',
-                fillOpacity: 1,
-                strokeColor: '#ffffff',
-                strokeWeight: 2.5,
-              },
-            });
-          },
-          function() { /* stay on default center */ },
+          function(pos) { window.setUserPosition(pos.coords.latitude, pos.coords.longitude, false); },
+          function() { /* queda el centro por defecto */ },
           { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
         );
       }
@@ -230,6 +262,9 @@ export default function MapaScreen() {
         Platform.OS === "web" ? "granted" : "loading",
     )
     const [selectedLocal, setSelectedLocal] = useState<Local | null>(null)
+    const [locating, setLocating] = useState(false)
+    // Última ubicación conocida del dispositivo (para el punto azul y el botón).
+    const lastCoords = useRef<Coords | null>(null)
 
     const webViewRef = useRef<InstanceType<typeof WebView>>(null)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -253,6 +288,48 @@ export default function MapaScreen() {
         fetchLocals()
         requestLocation()
     }, [])
+
+    const injectScript = useCallback((js: string | null) => {
+        if (js) webViewRef.current?.injectJavaScript(js)
+    }, [])
+
+    // ── Ubicación del dispositivo en el mapa (native only) ─────────────────
+    // Se sigue la ubicación mientras el mapa está abierto y se dibuja el punto azul.
+    useEffect(() => {
+        if (Platform.OS === "web" || locationStatus !== "granted") return
+        let cancelled = false
+        let subscription: Location.LocationSubscription | null = null
+
+        const updatePosition = (coords: Coords) => {
+            lastCoords.current = coords
+            injectScript(userLocationScript(coords))
+        }
+
+        ;(async () => {
+            try {
+                const last = await Location.getLastKnownPositionAsync()
+                if (last && !cancelled) updatePosition(last.coords)
+                const sub = await Location.watchPositionAsync(
+                    { accuracy: Location.Accuracy.Balanced, distanceInterval: 10, timeInterval: 5000 },
+                    loc => updatePosition(loc.coords),
+                )
+                if (cancelled) sub.remove()
+                else subscription = sub
+            } catch {
+                // GPS apagado o sin señal: el mapa sigue funcionando sin el punto azul.
+            }
+        })()
+
+        return () => {
+            cancelled = true
+            subscription?.remove()
+        }
+    }, [locationStatus, injectScript])
+
+    // El HTML se recarga cuando cambian los locales: volver a dibujar el punto azul.
+    const handleWebViewLoadEnd = useCallback(() => {
+        if (lastCoords.current) injectScript(userLocationScript(lastCoords.current))
+    }, [injectScript])
 
     // ── HTML content ───────────────────────────────────────────────────────
     const htmlContent = useMemo(() => buildMapHTML(locals), [locals])
@@ -318,18 +395,33 @@ export default function MapaScreen() {
     }, [])
 
     // ── Center map on user location ────────────────────────────────────────
-    const handleCenterOnUser = useCallback(() => {
+    const handleCenterOnUser = useCallback(async () => {
         if (Platform.OS === "web") {
             iframeRef.current?.contentWindow?.postMessage(
                 JSON.stringify({ type: "centerOnUser" }),
                 "*",
             )
-        } else {
-            webViewRef.current?.injectJavaScript(
-                "window.centerOnUser && window.centerOnUser(); true;",
-            )
+            return
         }
-    }, [])
+
+        // Centrar ya con la última ubicación conocida y después con una fresca.
+        if (lastCoords.current) injectScript(centerOnUserScript(lastCoords.current))
+        setLocating(true)
+        try {
+            const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+            lastCoords.current = loc.coords
+            injectScript(centerOnUserScript(loc.coords))
+        } catch {
+            if (!lastCoords.current) {
+                Alert.alert(
+                    "No pudimos obtener tu ubicación",
+                    "Revisá que la ubicación del teléfono esté activada y volvé a intentar.",
+                )
+            }
+        } finally {
+            setLocating(false)
+        }
+    }, [injectScript])
 
     // ── Loading ────────────────────────────────────────────────────────────
     if (locationStatus === "loading" || (localsLoading && locals.length === 0)) {
@@ -400,6 +492,7 @@ export default function MapaScreen() {
                         source={{ html: htmlContent }}
                         style={styles.mapView}
                         onMessage={handleWebViewMessage}
+                        onLoadEnd={handleWebViewLoadEnd}
                         javaScriptEnabled
                         domStorageEnabled
                         geolocationEnabled
@@ -415,8 +508,14 @@ export default function MapaScreen() {
                 style={styles.locateBtn}
                 onPress={handleCenterOnUser}
                 activeOpacity={0.82}
+                disabled={locating}
+                accessibilityLabel="Centrar el mapa en mi ubicación"
             >
-                <Ionicons name="locate" size={22} color={Colors.light.primary} />
+                {locating ? (
+                    <ActivityIndicator size="small" color={Colors.light.primary} />
+                ) : (
+                    <Ionicons name="locate" size={22} color={Colors.light.primary} />
+                )}
             </TouchableOpacity>
 
             {/* Bottom sheet with local details */}
