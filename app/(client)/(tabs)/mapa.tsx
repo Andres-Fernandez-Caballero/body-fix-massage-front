@@ -83,9 +83,39 @@ function buildMapHTML(locals: Local[]): string {
       }
     }
 
-    var bounds = null;
     var pendingCenter = false;
     var framedWithUser = false;
+    // Se pone en true cuando el usuario mueve el mapa o pide centrarlo: desde
+    // ahí no se vuelve a encuadrar solo.
+    var userMoved = false;
+
+    // El usuario está cerca (< 30 km) de los locales: se lo incluye en el encuadre.
+    function userIsNear() {
+      return !!userPos && LOCALS.some(function(l) {
+        return Math.abs(l.latitude - userPos.lat) < 0.27 && Math.abs(l.longitude - userPos.lng) < 0.33;
+      });
+    }
+
+    // Encuadra todos los locales (y al usuario si está cerca). Se llama al crear
+    // el mapa y cada vez que cambia el tamaño del contenedor: en Android el
+    // WebView arranca midiendo 0x0 y, si no se reencuadra, queda en zoom 4.
+    function frameMap() {
+      if (!map || userMoved) return;
+      var near = userIsNear();
+      if (LOCALS.length === 0) {
+        if (userPos) { map.setCenter(userPos); map.setZoom(14); }
+        return;
+      }
+      if (LOCALS.length === 1 && !near) {
+        map.setCenter({ lat: LOCALS[0].latitude, lng: LOCALS[0].longitude });
+        map.setZoom(15);
+        return;
+      }
+      var bounds = new google.maps.LatLngBounds();
+      LOCALS.forEach(function(l) { bounds.extend({ lat: l.latitude, lng: l.longitude }); });
+      if (near) bounds.extend(userPos);
+      map.fitBounds(bounds, 60);
+    }
 
     // Punto azul con la ubicación del dispositivo (la app la obtiene con
     // expo-location y la manda acá). Con center=true centra el mapa en él.
@@ -116,27 +146,16 @@ function buildMapHTML(locals: Local[]): string {
       }
 
       if (center) {
+        userMoved = true;
         map.setCenter(userPos);
         map.setZoom(15);
         return;
       }
 
-      // La primera vez: incluir al usuario en el encuadre solo si está cerca
-      // (< 30 km) de los locales; si no, los locales quedarían fuera de pantalla.
+      // La primera ubicación que llega se tiene en cuenta en el encuadre.
       if (framedWithUser) return;
       framedWithUser = true;
-      if (LOCALS.length === 0) {
-        map.setCenter(userPos);
-        map.setZoom(14);
-        return;
-      }
-      var cerca = LOCALS.some(function(l) {
-        return Math.abs(l.latitude - userPos.lat) < 0.27 && Math.abs(l.longitude - userPos.lng) < 0.33;
-      });
-      if (cerca) {
-        bounds.extend(userPos);
-        map.fitBounds(bounds, 60);
-      }
+      frameMap();
     }
 
     // Web (iframe): ahí sí funciona la geolocalización del navegador.
@@ -218,16 +237,11 @@ function buildMapHTML(locals: Local[]): string {
         });
       });
 
-      // Encuadrar todos los locales (antes el mapa quedaba centrado en el
-      // usuario y los pins podían quedar fuera de pantalla)
-      bounds = new google.maps.LatLngBounds();
-      LOCALS.forEach(function(l) { bounds.extend({ lat: l.latitude, lng: l.longitude }); });
-      if (LOCALS.length > 1) {
-        map.fitBounds(bounds, 60);
-      } else if (LOCALS.length === 1) {
-        map.setCenter({ lat: LOCALS[0].latitude, lng: LOCALS[0].longitude });
-        map.setZoom(15);
-      }
+      // Encuadrar los locales (en CABA). Se repite cuando el WebView toma su
+      // tamaño real, salvo que el usuario ya haya movido el mapa.
+      frameMap();
+      window.addEventListener('resize', frameMap);
+      map.addListener('dragstart', function() { userMoved = true; });
 
       map.addListener('click', function() {
         if (activeIdx >= 0) {
@@ -316,7 +330,9 @@ export default function MapaScreen() {
                 const last = await Location.getLastKnownPositionAsync()
                 if (last && !cancelled) updatePosition(last.coords)
                 const sub = await Location.watchPositionAsync(
-                    { accuracy: Location.Accuracy.Balanced, distanceInterval: 10, timeInterval: 5000 },
+                    // Alta precisión: con "Balanced" Android puede no encender el GPS y
+                    // la ubicación no se actualiza (queda la última conocida).
+                    { accuracy: Location.Accuracy.High, distanceInterval: 10, timeInterval: 5000 },
                     loc => updatePosition(loc.coords),
                 )
                 if (cancelled) sub.remove()
@@ -423,7 +439,7 @@ export default function MapaScreen() {
             const loc =
                 (await Location.getLastKnownPositionAsync()) ??
                 (await withTimeout(
-                    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+                    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
                     LOCATE_TIMEOUT_MS,
                 ))
             lastCoords.current = loc.coords
