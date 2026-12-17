@@ -28,6 +28,9 @@ export interface Masajista {
     descripcion: string | null;
     fotoUrl: string | null;
     especialidades?: string[];
+    /** CU003: promedio de estrellas del masajista (null si nadie lo calificó). */
+    avgScore?: number | null;
+    reviewsCount?: number;
 }
 
 export interface LocalSlot {

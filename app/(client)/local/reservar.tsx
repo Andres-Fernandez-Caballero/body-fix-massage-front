@@ -12,6 +12,7 @@ import { useEffect, useState, useCallback } from "react"
 import { useLocalBooking, useLocals } from "@/hooks/use-locals"
 import { usePayments } from "@/hooks/use-payments"
 import type { LocalSlot, Masajista } from "@/contracts/models/local.interface"
+import { masajistaRatingLabel } from "@/lib/masajista-rating"
 
 type Step = 'fecha' | 'hora' | 'masajista' | 'confirmar'
 
@@ -328,6 +329,16 @@ export default function ReservarScreen() {
                                             <Text style={[styles.masajistaNombre, selectedMasajista?.id === m.id && styles.masajistaTextActive]}>
                                                 {m.nombre}
                                             </Text>
+                                            {masajistaRatingLabel(m) && (
+                                                <View style={styles.masajistaRating}>
+                                                    {m.reviewsCount ? (
+                                                        <Ionicons name="star" size={13} color={selectedMasajista?.id === m.id ? "#fff" : Colors.light.warning} />
+                                                    ) : null}
+                                                    <Text style={[styles.masajistaRatingText, selectedMasajista?.id === m.id && styles.masajistaTextActiveLight]}>
+                                                        {masajistaRatingLabel(m)}
+                                                    </Text>
+                                                </View>
+                                            )}
                                             {m.especialidades && m.especialidades.length > 0 && (
                                                 <Text style={[styles.masajistaEsps, selectedMasajista?.id === m.id && styles.masajistaTextActiveLight]} numberOfLines={2}>
                                                     {m.especialidades.join(' · ')}
@@ -626,6 +637,8 @@ const styles = StyleSheet.create({
         width: 52, height: 52, borderRadius: 26,
     },
     masajistaInfo:        { flex: 1, gap: 3 },
+    masajistaRating:      { flexDirection: "row", alignItems: "center", gap: 4 },
+    masajistaRatingText:  { fontSize: 12, color: Colors.light.mutedForeground, fontWeight: "600" },
     masajistaNombre:      { fontSize: 16, fontWeight: "700", color: Colors.light.text },
     masajistaEsps:        { fontSize: 12, color: Colors.light.primary, fontWeight: "500" },
     masajistaDesc:        { fontSize: 13, color: Colors.light.icon },
